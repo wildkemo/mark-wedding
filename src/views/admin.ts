@@ -1826,13 +1826,35 @@ export function renderAdminDashboardPage(): string {
     draw('#photoStatus', current.config.photo, false, function () { current.config.photo = ''; renderMediaStatuses(); markChanged(); });
     draw('#musicStatus', current.config.music, true, function () { current.config.music = ''; renderMediaStatuses(); markChanged(); });
   }
+  function compressImageFile(file, maxDim) {
+    return new Promise(function (resolve) {
+      if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') { resolve(file); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (blob) {
+          resolve(blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file);
+        }, 'image/jpeg', 0.84);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
   function handleUpload(inputId, cfgKey, kind) {
     $(inputId).addEventListener('change', function (e) {
       var file = e.target.files[0]; if (!file || !current) return;
-      var fd = new FormData(); fd.append('file', file); fd.append('kind', kind);
       toast('Uploading...');
-      fetch('/api/admin/upload', { method: 'POST', body: fd })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      var prep = kind === 'image' ? compressImageFile(file, cfgKey === 'photo' ? 1200 : 1600) : Promise.resolve(file);
+      prep.then(function (readyFile) {
+        var fd = new FormData(); fd.append('file', readyFile); fd.append('kind', kind);
+        return fetch('/api/admin/upload', { method: 'POST', body: fd });
+      }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           e.target.value = '';
           if (!res.ok) { toast(res.d.error || 'Upload failed'); return; }

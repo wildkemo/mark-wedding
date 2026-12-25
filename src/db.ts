@@ -444,3 +444,62 @@ export async function deleteWish(db: D1Database, weddingId: string, wishId: stri
     .run();
   return (res.meta?.changes || 0) > 0;
 }
+
+// Card-free Media Storage inside Cloudflare D1 (chunked at 256 KB per row)
+const CHUNK_SIZE = 256 * 1024;
+
+export async function saveMediaToD1(
+  db: D1Database,
+  key: string,
+  contentType: string,
+  data: ArrayBuffer
+): Promise<void> {
+  const bytes = new Uint8Array(data);
+  const stmts: D1PreparedStatement[] = [
+    db
+      .prepare('INSERT OR REPLACE INTO media (key, content_type, total_size) VALUES (?, ?, ?)')
+      .bind(key, contentType, bytes.byteLength),
+    db.prepare('DELETE FROM media_chunks WHERE media_key = ?').bind(key),
+  ];
+
+  const totalChunks = Math.max(1, Math.ceil(bytes.byteLength / CHUNK_SIZE));
+  for (let i = 0; i < totalChunks; i++) {
+    const slice = bytes.subarray(i * CHUNK_SIZE, Math.min(bytes.byteLength, (i + 1) * CHUNK_SIZE));
+    stmts.push(
+      db
+        .prepare('INSERT INTO media_chunks (media_key, chunk_index, data) VALUES (?, ?, ?)')
+        .bind(key, i, slice)
+    );
+  }
+  await db.batch(stmts);
+}
+
+export async function getMediaFromD1(
+  db: D1Database,
+  key: string
+): Promise<{ contentType: string; totalSize: number; bytes: Uint8Array } | null> {
+  const meta = await db
+    .prepare('SELECT content_type, total_size FROM media WHERE key = ?')
+    .bind(key)
+    .first<{ content_type: string; total_size: number }>();
+  if (!meta) return null;
+
+  const chunks = await db
+    .prepare('SELECT data FROM media_chunks WHERE media_key = ? ORDER BY chunk_index ASC')
+    .bind(key)
+    .all<{ data: number[] | ArrayBuffer | Uint8Array }>();
+
+  const out = new Uint8Array(meta.total_size);
+  let offset = 0;
+  for (const row of chunks.results || []) {
+    const part =
+      row.data instanceof Uint8Array
+        ? row.data
+        : row.data instanceof ArrayBuffer
+          ? new Uint8Array(row.data)
+          : new Uint8Array(row.data);
+    out.set(part, offset);
+    offset += part.byteLength;
+  }
+  return { contentType: meta.content_type, totalSize: meta.total_size, bytes: out };
+}

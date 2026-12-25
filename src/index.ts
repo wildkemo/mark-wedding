@@ -14,6 +14,7 @@ import {
   deleteWedding,
   deleteWish,
   getGuestByToken,
+  getMediaFromD1,
   getWeddingByCoupleToken,
   getWeddingById,
   getWeddingBySlug,
@@ -22,6 +23,7 @@ import {
   listWeddings,
   listWishes,
   randomId,
+  saveMediaToD1,
   submitRsvp,
   updateWedding,
 } from './db';
@@ -68,23 +70,24 @@ app.get('/r/:coupleToken', async (c) => {
   return c.html(renderCoupleDashboard(wedding, rsvps, wishes));
 });
 
-// 4. R2 Media Delivery (Images & Audio with long cache headers)
+// 4. D1 Media Delivery (Images & Audio with long cache headers — 100% card-free, no R2 needed)
 app.get('/media/:key', async (c) => {
   const key = c.req.param('key');
   if (!key || !/^[a-zA-Z0-9._-]+$/.test(key)) {
     return c.text('Invalid media key', 400);
   }
-  const obj = await c.env.MEDIA.get(key);
-  if (!obj) {
+  const item = await getMediaFromD1(c.env.DB, key);
+  if (!item) {
     return c.text('Not found', 404);
   }
   const headers = new Headers();
-  obj.writeHttpMetadata(headers);
-  headers.set('etag', obj.httpEtag);
+  headers.set('content-type', item.contentType);
+  headers.set('content-length', String(item.totalSize));
+  headers.set('etag', `"${key}"`);
   headers.set('cache-control', 'public, max-age=31536000, immutable');
   headers.set('x-content-type-options', 'nosniff');
   headers.set('content-security-policy', "default-src 'none'; media-src 'self'; img-src 'self'; sandbox");
-  return new Response(obj.body, { headers });
+  return new Response(item.bytes, { headers });
 });
 
 // 5. Public Guest APIs (RSVP & Wishes)
@@ -308,7 +311,7 @@ app.delete('/api/admin/weddings/:id/wishes/:wishId', async (c) => {
   return ok ? c.json({ ok: true }) : c.json({ error: 'Not found' }, 404);
 });
 
-// R2 Media Upload
+// D1 Media Upload (card-free, chunked inside D1 SQLite)
 app.post('/api/admin/upload', async (c) => {
   try {
     const form = await c.req.formData();
@@ -323,9 +326,9 @@ app.post('/api/admin/upload', async (c) => {
     }
     const file = rawFile as { size: number; type: string; arrayBuffer(): Promise<ArrayBuffer> };
 
-    const maxBytes = kind === 'audio' ? 15 * 1024 * 1024 : 8 * 1024 * 1024;
+    const maxBytes = kind === 'audio' ? 10 * 1024 * 1024 : 4 * 1024 * 1024;
     if (file.size > maxBytes) {
-      return c.json({ error: `File too large (max ${kind === 'audio' ? '15MB' : '8MB'})` }, 400);
+      return c.json({ error: `File too large (max ${kind === 'audio' ? '10MB' : '4MB'})` }, 400);
     }
 
     const mime = file.type || (kind === 'audio' ? 'audio/mpeg' : 'image/jpeg');
@@ -352,9 +355,7 @@ app.post('/api/admin/upload', async (c) => {
     const ext = extMap[mime] || (kind === 'audio' ? 'mp3' : 'jpg');
     const key = `${kind}-${Date.now()}-${randomId(8)}.${ext}`;
 
-    await c.env.MEDIA.put(key, await file.arrayBuffer(), {
-      httpMetadata: { contentType: mime },
-    });
+    await saveMediaToD1(c.env.DB, key, mime, await file.arrayBuffer());
 
     return c.json({ key, url: `/media/${key}` }, 201);
   } catch (err) {
