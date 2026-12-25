@@ -560,7 +560,7 @@ export function renderAdminDashboardPage(): string {
       <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Invite Link
     </button>
     <button class="btn sm hide-sm" id="copyCoupleBtn" type="button">Couple Stats</button>
-    <a class="btn sm" id="openLiveBtn" target="_blank">
+    <a class="btn sm" id="openLiveBtn" target="_blank" rel="noopener noreferrer">
       <svg class="ic" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Live
     </a>
     <button class="btn primary sm" id="saveBtn" type="button">Save</button>
@@ -1353,7 +1353,7 @@ export function renderAdminDashboardPage(): string {
   frame.addEventListener('load', function () { previewReady = true; pushPreview(); });
   function pushPreview() {
     if (!current || !previewReady || !frame.contentWindow) return;
-    frame.contentWindow.postMessage({ type: 'PREVIEW_UPDATE', wedding: current }, '*');
+    frame.contentWindow.postMessage({ type: 'PREVIEW_UPDATE', wedding: current }, location.origin);
   }
   function markChanged() {
     setDirty(true);
@@ -1367,13 +1367,13 @@ export function renderAdminDashboardPage(): string {
     b.addEventListener('click', function () {
       document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x === b); });
       if (!frame.contentWindow) return;
-      if (b.dataset.pjump) frame.contentWindow.postMessage({ type: 'PREVIEW_JUMP', target: b.dataset.pjump }, '*');
-      else frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: b.dataset.pview }, '*');
+      if (b.dataset.pjump) frame.contentWindow.postMessage({ type: 'PREVIEW_JUMP', target: b.dataset.pjump }, location.origin);
+      else frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: b.dataset.pview }, location.origin);
     });
   });
   $('#replayAnimBtn').addEventListener('click', function () {
     document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x.dataset.pview === 'cover'); });
-    if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'REPLAY_ANIMATION' }, '*');
+    if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'REPLAY_ANIMATION' }, location.origin);
   });
   document.querySelectorAll('#sizeSeg button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1445,8 +1445,8 @@ export function renderAdminDashboardPage(): string {
     list.forEach(function (w) {
       var card = document.createElement('div');
       card.className = 'w-card';
-      var inviteUrl = location.origin + '/w/' + w.slug;
-      var coupleUrl = location.origin + '/r/' + w.coupleToken;
+      var inviteUrl = location.origin + '/w/' + encodeURIComponent(w.slug);
+      var coupleUrl = location.origin + '/r/' + encodeURIComponent(w.coupleToken);
       var mono = ((w.groom || 'A').charAt(0) + ' & ' + (w.bride || 'B').charAt(0)).toUpperCase();
 
       card.innerHTML =
@@ -1591,7 +1591,7 @@ export function renderAdminDashboardPage(): string {
       applyLayout();
       pushPreview();
       document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x.dataset.pview === 'cover'); });
-      if (previewReady && frame.contentWindow) frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: 'cover' }, '*');
+      if (previewReady && frame.contentWindow) frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: 'cover' }, location.origin);
     }).catch(function (e) { toast(e.message); });
   }
 
@@ -1604,7 +1604,7 @@ export function renderAdminDashboardPage(): string {
     $('#cntWishes').textContent = String(currentWishes.length);
   }
   function copyInvite() { if (current) copyText(location.origin + '/w/' + encodeURIComponent(savedSlug || current.slug)); }
-  function copyCouple() { if (current) copyText(location.origin + '/r/' + current.coupleToken); }
+  function copyCouple() { if (current) copyText(location.origin + '/r/' + encodeURIComponent(current.coupleToken)); }
   $('#copyInviteBtn').addEventListener('click', copyInvite);
   $('#railCopyInvite').addEventListener('click', copyInvite);
   $('#copyCoupleBtn').addEventListener('click', copyCouple);
@@ -1657,7 +1657,7 @@ export function renderAdminDashboardPage(): string {
       }
       if (k === 'photoOnCover' && frame.contentWindow) {
         document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x.dataset.pview === 'cover'); });
-        frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: 'cover' }, '*');
+        frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: 'cover' }, location.origin);
       }
       markChanged();
     });
@@ -1674,10 +1674,10 @@ export function renderAdminDashboardPage(): string {
         // Auto-focus the preview iframe to show the exact part you just styled!
         if (frame.contentWindow) {
           if (autoJump) {
-            frame.contentWindow.postMessage({ type: 'PREVIEW_JUMP', target: autoJump }, '*');
+            frame.contentWindow.postMessage({ type: 'PREVIEW_JUMP', target: autoJump }, location.origin);
             document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x.dataset.pjump === autoJump); });
           } else if (autoView) {
-            frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: autoView }, '*');
+            frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: autoView }, location.origin);
             document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x.dataset.pview === autoView); });
           }
         }
@@ -1896,15 +1896,15 @@ export function renderAdminDashboardPage(): string {
     var box = $('#guestsList'); box.textContent = ''; updateWsHeader();
     if (!currentGuests.length) { box.innerHTML = '<p class="hint" style="text-align:center;padding:20px;">No personalized guests added yet.</p>'; return; }
     currentGuests.forEach(function (g) {
-      var link = location.origin + '/w/' + current.slug + '?g=' + encodeURIComponent(g.token);
+      var link = location.origin + '/w/' + encodeURIComponent(current.slug) + '?g=' + encodeURIComponent(g.token);
       var waMsg = 'Dear ' + g.name + ', you are invited to the wedding of ' + current.groom + ' & ' + current.bride + '! Open your invitation here: ' + link;
-      var badge = !g.rsvp ? '<span class="badge pending">Pending</span>' : (g.rsvp.attending ? '<span class="badge yes">Attending (' + g.rsvp.guestCount + ')</span>' : '<span class="badge no">Declined</span>');
+      var badge = !g.rsvp ? '<span class="badge pending">Pending</span>' : (g.rsvp.attending ? '<span class="badge yes">Attending (' + Number(g.rsvp.guestCount || 0) + ')</span>' : '<span class="badge no">Declined</span>');
       var card = document.createElement('div'); card.className = 'row-card';
       card.innerHTML =
         '<div class="row-card-main"><strong></strong><span class="hint"></span></div>' +
         '<div class="row-card-actions">' + badge +
           '<button class="btn sm g-copy" type="button">Copy Link</button>' +
-          '<a class="btn sm" target="_blank" rel="noopener">WhatsApp</a>' +
+          '<a class="btn sm" target="_blank" rel="noopener noreferrer">WhatsApp</a>' +
           '<button class="btn danger sm g-del" type="button">Delete</button>' +
         '</div>';
       card.querySelector('strong').textContent = g.name;
@@ -1950,12 +1950,13 @@ export function renderAdminDashboardPage(): string {
       card.innerHTML =
         '<div class="row-card-main"><strong></strong><span class="hint r-note"></span></div>' +
         '<div class="row-card-actions">' +
-          '<span class="badge ' + (r.attending ? 'yes' : 'no') + '">' + (r.attending ? ('Attending · ' + r.guestCount) : 'Declined') + '</span>' +
-          '<span class="hint">' + (r.updatedAt || r.createdAt || '').slice(0, 10) + '</span>' +
+          '<span class="badge ' + (r.attending ? 'yes' : 'no') + '">' + (r.attending ? ('Attending · ' + Number(r.guestCount || 0)) : 'Declined') + '</span>' +
+          '<span class="hint r-date"></span>' +
           '<button class="btn danger sm r-del" type="button">Delete</button>' +
         '</div>';
       card.querySelector('strong').textContent = r.guestName;
       card.querySelector('.r-note').textContent = r.note || 'No note';
+      card.querySelector('.r-date').textContent = (r.updatedAt || r.createdAt || '').slice(0, 10);
       card.querySelector('.r-del').addEventListener('click', function () {
         askConfirm('Delete Response?', 'Delete attendance response from "' + r.guestName + '"?', function () {
           api('/api/admin/weddings/' + current.id + '/rsvps/' + r.id, { method: 'DELETE' })
@@ -1971,11 +1972,15 @@ export function renderAdminDashboardPage(): string {
     var header = ['Name', 'Status', 'Seats', 'Note', 'Date'];
     var lines = [header.join(',')].concat(currentRsvps.map(function (r) {
       return [r.guestName, r.attending ? 'Attending' : 'Declined', r.attending ? r.guestCount : 0, r.note, (r.updatedAt || r.createdAt || '').slice(0, 10)].map(function (v) {
-        return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        var s = String(v == null ? '' : v);
+        if (/^[=+\\-@\\t\\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
       }).join(',');
     }));
     var blob = new Blob([lines.join('\\n')], { type: 'text/csv;charset=utf-8' });
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = current.slug + '-attendance.csv'; a.click();
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = current.slug + '-attendance.csv'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   });
 
   function renderWishesList() {
@@ -1986,9 +1991,10 @@ export function renderAdminDashboardPage(): string {
       var card = document.createElement('div'); card.className = 'row-card';
       card.innerHTML =
         '<div class="row-card-main"><strong></strong><div class="w-msg" style="white-space:pre-line;margin-top:4px;"></div></div>' +
-        '<div class="row-card-actions"><span class="hint">' + (w.createdAt || '').slice(0, 10) + '</span><button class="btn danger sm w-del" type="button">Delete</button></div>';
+        '<div class="row-card-actions"><span class="hint w-date"></span><button class="btn danger sm w-del" type="button">Delete</button></div>';
       card.querySelector('strong').textContent = w.authorName;
       card.querySelector('.w-msg').textContent = w.message;
+      card.querySelector('.w-date').textContent = (w.createdAt || '').slice(0, 10);
       card.querySelector('.w-del').addEventListener('click', function () {
         askConfirm('Delete Wish?', 'Remove wish from "' + w.authorName + '"?', function () {
           api('/api/admin/weddings/' + current.id + '/wishes/' + w.id, { method: 'DELETE' })

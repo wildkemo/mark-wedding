@@ -10,11 +10,14 @@ import {
 
 export function randomId(len = 12): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  const bytes = new Uint8Array(len);
-  crypto.getRandomValues(bytes);
+  const maxByte = Math.floor(256 / chars.length) * chars.length; // 252 — avoids modulo bias
   let out = '';
-  for (let i = 0; i < len; i++) {
-    out += chars[bytes[i] % chars.length];
+  while (out.length < len) {
+    const bytes = new Uint8Array(Math.max(len - out.length, 16));
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length && out.length < len; i++) {
+      if (bytes[i] < maxByte) out += chars[bytes[i] % chars.length];
+    }
   }
   return out;
 }
@@ -103,19 +106,23 @@ export async function createWedding(
   input: { slug?: string; groom: string; bride: string; date: string; time: string; config?: Partial<WeddingConfig> }
 ): Promise<Wedding> {
   const id = randomId(12);
-  let slug = slugify(input.slug || `${input.groom}-${input.bride}`);
+  const groom = input.groom.trim().slice(0, 100) || 'Groom';
+  const bride = input.bride.trim().slice(0, 100) || 'Bride';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? input.date : '2027-03-12';
+  const time = /^\d{2}:\d{2}$/.test(input.time) ? input.time : '18:30';
+  let slug = slugify(input.slug || `${groom}-${bride}`);
   const existing = await getWeddingBySlug(db, slug);
   if (existing) {
     slug = `${slug}-${randomId(4)}`;
   }
-  const coupleToken = randomId(20);
-  const cfg = mergeConfig(input.config, input.groom, input.bride, input.date);
+  const coupleToken = randomId(24);
+  const cfg = mergeConfig(input.config, groom, bride, date);
   await db
     .prepare(
       `INSERT INTO weddings (id, slug, couple_token, groom, bride, event_date, event_time, config_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(id, slug, coupleToken, input.groom, input.bride, input.date, input.time, JSON.stringify(cfg))
+    .bind(id, slug, coupleToken, groom, bride, date, time, JSON.stringify(cfg))
     .run();
   const created = await getWeddingById(db, id);
   if (!created) throw new Error('Failed to create wedding');
@@ -129,6 +136,10 @@ export async function updateWedding(
 ): Promise<Wedding | null> {
   const current = await getWeddingById(db, id);
   if (!current) return null;
+  const groom = input.groom.trim().slice(0, 100) || current.groom;
+  const bride = input.bride.trim().slice(0, 100) || current.bride;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? input.date : current.date;
+  const time = /^\d{2}:\d{2}$/.test(input.time) ? input.time : current.time;
   const slug = input.slug ? slugify(input.slug) : current.slug;
   if (slug !== current.slug) {
     const conflict = await getWeddingBySlug(db, slug);
@@ -136,14 +147,14 @@ export async function updateWedding(
       throw new Error('SLUG_TAKEN');
     }
   }
-  const cfg = mergeConfig(input.config, input.groom, input.bride, input.date);
+  const cfg = mergeConfig(input.config, groom, bride, date);
   await db
     .prepare(
       `UPDATE weddings
        SET slug = ?, groom = ?, bride = ?, event_date = ?, event_time = ?, config_json = ?, updated_at = datetime('now')
        WHERE id = ?`
     )
-    .bind(slug, input.groom, input.bride, input.date, input.time, JSON.stringify(cfg), id)
+    .bind(slug, groom, bride, date, time, JSON.stringify(cfg), id)
     .run();
   return getWeddingById(db, id);
 }
@@ -264,24 +275,26 @@ export async function createGuest(
   input: { name: string; maxSeats?: number | null; note?: string }
 ): Promise<Guest> {
   const id = randomId(12);
-  const baseSlug = slugify(input.name).slice(0, 24);
-  const token = `${baseSlug}-${randomId(4)}`;
+  const name = input.name.trim().slice(0, 120);
+  const note = (input.note || '').trim().slice(0, 500);
+  const baseSlug = slugify(name).slice(0, 24);
+  const token = `${baseSlug}-${randomId(8)}`;
   const maxSeats =
     typeof input.maxSeats === 'number' && Number.isFinite(input.maxSeats) && input.maxSeats > 0
-      ? Math.floor(input.maxSeats)
+      ? Math.min(100, Math.floor(input.maxSeats))
       : null;
   await db
     .prepare('INSERT INTO guests (id, wedding_id, token, name, max_seats, note) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, weddingId, token, input.name.trim(), maxSeats, (input.note || '').trim())
+    .bind(id, weddingId, token, name, maxSeats, note)
     .run();
 
   return {
     id,
     weddingId,
     token,
-    name: input.name.trim(),
+    name,
     maxSeats,
-    note: (input.note || '').trim(),
+    note,
     createdAt: new Date().toISOString(),
     rsvp: null,
   };
@@ -331,13 +344,14 @@ export async function submitRsvp(
   input: { guestToken?: string; guestName: string; attending: boolean; guestCount: number; note?: string }
 ): Promise<Rsvp> {
   let guest: Guest | null = null;
-  if (input.guestToken) {
+  if (typeof input.guestToken === 'string' && input.guestToken.length > 0 && input.guestToken.length <= 80) {
     guest = await getGuestByToken(db, weddingId, input.guestToken);
   }
   const cleanName = (input.guestName || guest?.name || '').trim().slice(0, 120);
   if (!cleanName) throw new Error('Name is required');
 
-  let count = input.attending ? Math.max(1, Math.min(20, Math.floor(input.guestCount || 1))) : 0;
+  const rawCount = Number.isFinite(input.guestCount) ? input.guestCount : 1;
+  let count = input.attending ? Math.max(1, Math.min(20, Math.floor(rawCount || 1))) : 0;
   if (input.attending && guest?.maxSeats && count > guest.maxSeats) {
     count = guest.maxSeats;
   }
@@ -348,9 +362,9 @@ export async function submitRsvp(
     await db
       .prepare(
         `UPDATE rsvps SET guest_name = ?, attending = ?, guest_count = ?, note = ?, updated_at = datetime('now')
-         WHERE id = ?`
+         WHERE id = ? AND wedding_id = ?`
       )
-      .bind(cleanName, attendingInt, count, note, guest.rsvp.id)
+      .bind(cleanName, attendingInt, count, note, guest.rsvp.id, weddingId)
       .run();
     return {
       ...guest.rsvp,
@@ -498,8 +512,10 @@ export async function getMediaFromD1(
         : row.data instanceof ArrayBuffer
           ? new Uint8Array(row.data)
           : new Uint8Array(row.data);
+    if (offset + part.byteLength > out.byteLength) return null;
     out.set(part, offset);
     offset += part.byteLength;
   }
+  if (offset !== out.byteLength) return null;
   return { contentType: meta.content_type, totalSize: meta.total_size, bytes: out };
 }

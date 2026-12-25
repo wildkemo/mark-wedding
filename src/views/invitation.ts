@@ -1,4 +1,4 @@
-import type { Guest, Wedding, Wish } from '../types';
+import { GOOGLE_FONT_SPECS, type Guest, type Wedding, type Wish } from '../types';
 import { escapeHtml, safeJsonForScript } from '../html';
 
 interface RenderInvitationOptions {
@@ -8,28 +8,6 @@ interface RenderInvitationOptions {
   origin: string;
   previewMode?: boolean;
 }
-
-const GOOGLE_FONT_SPECS: Record<string, string> = {
-  'Alex Brush': 'family=Alex+Brush',
-  'Pinyon Script': 'family=Pinyon+Script',
-  'Great Vibes': 'family=Great+Vibes',
-  'Allura': 'family=Allura',
-  'Cormorant Garamond': 'family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500',
-  'Cinzel': 'family=Cinzel:wght@400;500;600',
-  'Playfair Display': 'family=Playfair+Display:ital,wght@0,500;0,600;1,500',
-  'Bodoni Moda': 'family=Bodoni+Moda:ital,wght@0,400;0,600;1,400',
-  'Italiana': 'family=Italiana',
-  'Amiri': 'family=Amiri:ital,wght@0,400;0,700;1,400',
-  'Aref Ruqaa': 'family=Aref+Ruqaa:wght@400;700',
-  'Reem Kufi': 'family=Reem+Kufi:wght@400;600',
-  'Montserrat': 'family=Montserrat:wght@300;400;500;600',
-  'Jost': 'family=Jost:wght@300;400;500',
-  'Lora': 'family=Lora:ital,wght@0,400;0,500;1,400',
-  'EB Garamond': 'family=EB+Garamond:ital,wght@0,400;0,500;1,400',
-  'Plus Jakarta Sans': 'family=Plus+Jakarta+Sans:wght@300;400;500;600',
-  'Cairo': 'family=Cairo:wght@300;400;600',
-  'Tajawal': 'family=Tajawal:wght@300;400;500;700',
-};
 
 function buildFontsUrl(nameFont: string, bodyFont: string, loadAll: boolean): string {
   const families = loadAll
@@ -74,9 +52,11 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
 
   const ogImagePath = cfg.photo || cfg.bgImage || '';
   const ogImageUrl = ogImagePath
-    ? ogImagePath.startsWith('http')
+    ? /^https?:\/\//i.test(ogImagePath)
       ? ogImagePath
-      : `${origin}${ogImagePath}`
+      : ogImagePath.startsWith('/')
+        ? `${origin}${ogImagePath}`
+        : ''
     : '';
 
   const pageUrl = guest
@@ -1429,7 +1409,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       <div class="cal-mount" id="calMount"></div>
       <div class="cal-time-row">
         <span id="calTimeText"></span>
-        <a class="cal-link" id="mainCalLink" target="_blank" rel="noopener">Add to Calendar</a>
+        <a class="cal-link" id="mainCalLink" target="_blank" rel="noopener noreferrer">Add to Calendar</a>
       </div>
 
       <!-- Clean "Confirm Your Attendance" Button right below the calendar -->
@@ -1456,7 +1436,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       <p id="rsvpName" style="color:var(--ink);font-weight:500;"></p>
       <p class="sel" id="rsvpPhone"></p>
       <div class="row">
-        <a class="btn solid" id="waBtn" target="_blank" rel="noopener"></a>
+        <a class="btn solid" id="waBtn" target="_blank" rel="noopener noreferrer"></a>
         <button class="btn" id="copyPhone" type="button">Copy number</button>
       </div>
     </section>
@@ -1564,6 +1544,28 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('show'); }, 3000);
   }
+  function safeHex(val, fallback) {
+    return (typeof val === 'string' && /^#[0-9a-f]{6}$/i.test(val.trim())) ? val.trim().toLowerCase() : fallback;
+  }
+  function safeFont(val, fallback) {
+    return (typeof val === 'string' && Object.prototype.hasOwnProperty.call(FONT_FALLBACK, val)) ? val : fallback;
+  }
+  function safeMediaUrl(val) {
+    if (typeof val !== 'string') return '';
+    var s = val.trim();
+    if (!s || /[\\s"'<>()\\\\]/.test(s)) return '';
+    if (/^\\/media\\/[a-zA-Z0-9._-]+$/.test(s)) return s;
+    try {
+      var u = new URL(s);
+      if (u.protocol === 'https:' || u.protocol === 'http:') return s;
+    } catch (e) {}
+    return '';
+  }
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
   function rgb(hex) {
     var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
     return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [157, 123, 72];
@@ -1632,7 +1634,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var cfg = W.config;
     var style = cfg.envelopeStyle || 'floral-liner';
     var seal = cfg.sealStyle || 'round-wax';
-    var baseColor = cfg.envelopeColor || cfg.accent || '#a8844c';
+    var baseColor = safeHex(cfg.envelopeColor, safeHex(cfg.accent, '#a8844c'));
     var isEnvLight = lum(baseColor) > 0.56;
 
     // Rich shaded folds derived directly from the Envelope color
@@ -1641,14 +1643,15 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var bottomColor = shiftHex(baseColor, isEnvLight ? -4 : 8);
     var flapFrontColor = shiftHex(baseColor, isEnvLight ? -8 : 14);
     var linerColor = style === 'floral-liner' || style === 'gilded-frame'
-      ? (cfg.surfaceColor || '#fffdf9')
+      ? safeHex(cfg.surfaceColor, '#fffdf9')
       : shiftHex(baseColor, isEnvLight ? -24 : -22);
 
     // If Accent contrasts cleanly with Envelope color (e.g. Gold on Navy/Emerald/Burgundy),
     // use the true Accent color for trim & wax seal; otherwise derive a contrasting metallic tone!
-    var accentDist = Math.abs(lum(cfg.accent || '#a8844c') - lum(baseColor));
-    var trimColor = accentDist > 0.16 ? cfg.accent : (isEnvLight ? shiftHex(baseColor, -65) : shiftHex(baseColor, 76));
-    var sealBase = accentDist > 0.16 ? cfg.accent : (isEnvLight ? shiftHex(baseColor, -42) : shiftHex(baseColor, 46));
+    var safeAccent = safeHex(cfg.accent, '#a8844c');
+    var accentDist = Math.abs(lum(safeAccent) - lum(baseColor));
+    var trimColor = accentDist > 0.16 ? safeAccent : (isEnvLight ? shiftHex(baseColor, -65) : shiftHex(baseColor, 76));
+    var sealBase = accentDist > 0.16 ? safeAccent : (isEnvLight ? shiftHex(baseColor, -42) : shiftHex(baseColor, 46));
     var acDark = shiftHex(sealBase, -26);
     var acLight = shiftHex(sealBase, 34);
     var strokeGold = trimColor;
@@ -1854,31 +1857,31 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     if (calStyle === 'editorial-split') {
       mount.innerHTML =
         '<div class="cal-split">' +
-          '<div class="cal-split-side">' + weekdayName + '</div>' +
-          '<div class="cal-split-num">' + targetDay + '</div>' +
-          '<div class="cal-split-side">' + monthName + ' ' + y + '</div>' +
+          '<div class="cal-split-side">' + escHtml(weekdayName) + '</div>' +
+          '<div class="cal-split-num">' + Number(targetDay) + '</div>' +
+          '<div class="cal-split-side">' + escHtml(monthName) + ' ' + Number(y) + '</div>' +
         '</div>';
     } else if (calStyle === 'flip-card') {
       mount.innerHTML =
         '<div class="cal-flip">' +
-          '<div class="cal-flip-top"><div class="cal-flip-rings"><i></i><i></i></div>' + monthName + ' ' + y + '</div>' +
+          '<div class="cal-flip-top"><div class="cal-flip-rings"><i></i><i></i></div>' + escHtml(monthName) + ' ' + Number(y) + '</div>' +
           '<div class="cal-flip-body">' +
-            '<div class="cal-flip-num">' + targetDay + '</div>' +
-            '<div class="cal-flip-wk">' + weekdayName + '</div>' +
+            '<div class="cal-flip-num">' + Number(targetDay) + '</div>' +
+            '<div class="cal-flip-wk">' + escHtml(weekdayName) + '</div>' +
           '</div>' +
         '</div>';
     } else if (calStyle === 'arch-plaque') {
       mount.innerHTML =
         '<div class="cal-arch">' +
-          '<div class="cal-arch-month">' + monthName + '</div>' +
-          '<div class="cal-arch-day">' + targetDay + '</div>' +
-          '<div class="cal-arch-yr">' + weekdayName + ' · ' + y + '</div>' +
+          '<div class="cal-arch-month">' + escHtml(monthName) + '</div>' +
+          '<div class="cal-arch-day">' + Number(targetDay) + '</div>' +
+          '<div class="cal-arch-yr">' + escHtml(weekdayName) + ' · ' + Number(y) + '</div>' +
         '</div>';
     } else if (calStyle === 'ribbon-banner') {
       mount.innerHTML =
         '<div class="cal-ribbon-wrap">' +
-          '<div class="cal-ribbon-bar">' + monthName + '</div>' +
-          '<div class="cal-ribbon-medallion"><b>' + targetDay + '</b><span>' + y + '</span></div>' +
+          '<div class="cal-ribbon-bar">' + escHtml(monthName) + '</div>' +
+          '<div class="cal-ribbon-medallion"><b>' + Number(targetDay) + '</b><span>' + Number(y) + '</span></div>' +
         '</div>';
     } else {
       // Full Monthly Grid (monthly-heart OR monthly-ring)
@@ -2131,6 +2134,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var waBtn = $('#waBtn');
     waBtn.textContent = cfg.lWa || 'Message on WhatsApp';
     if (digits) waBtn.href = 'https://wa.me/' + digits;
+    else waBtn.removeAttribute('href');
     $('#copyPhone').textContent = rtl ? 'نسخ الرقم' : 'Copy number';
   }
 
@@ -2211,22 +2215,28 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var cfg = W.config;
     var rtl = !!cfg.rtl;
     var r = document.documentElement.style;
-    var ac = rgb(cfg.accent), ik = rgb(cfg.ink), sf = rgb(cfg.surfaceColor || '#fffdf9'), bg = rgb(cfg.bgColor || '#f7f2ea');
-    r.setProperty('--bg', cfg.bgColor);
+    var safeBg = safeHex(cfg.bgColor, '#f7f2ea');
+    var safeSurface = safeHex(cfg.surfaceColor, '#fffdf9');
+    var safeInk = safeHex(cfg.ink, '#2b2520');
+    var safeAccent = safeHex(cfg.accent, '#9d7b48');
+    var safeNameFont = safeFont(cfg.nameFont, 'Alex Brush');
+    var safeBodyFont = safeFont(cfg.bodyFont, 'Montserrat');
+    var ac = rgb(safeAccent), ik = rgb(safeInk), sf = rgb(safeSurface), bg = rgb(safeBg);
+    r.setProperty('--bg', safeBg);
     r.setProperty('--bg-rgb', bg.join(','));
-    r.setProperty('--surface', cfg.surfaceColor || '#fffdf9');
+    r.setProperty('--surface', safeSurface);
     r.setProperty('--surface-rgb', sf.join(','));
-    r.setProperty('--ink', cfg.ink);
+    r.setProperty('--ink', safeInk);
     r.setProperty('--ink-rgb', ik.join(','));
-    r.setProperty('--accent', cfg.accent);
+    r.setProperty('--accent', safeAccent);
     r.setProperty('--accent-rgb', ac.join(','));
-    r.setProperty('--on-accent', lum(cfg.accent) > 0.58 ? '#1b1b1b' : '#ffffff');
+    r.setProperty('--on-accent', lum(safeAccent) > 0.58 ? '#1b1b1b' : '#ffffff');
     r.setProperty('--muted', 'rgba(' + ik.join(',') + ',.72)');
     r.setProperty('--line', 'rgba(' + ac.join(',') + ',.42)');
     r.setProperty('--line-soft', 'rgba(' + ac.join(',') + ',.2)');
-    r.setProperty('--ov', String(cfg.overlay));
-    r.setProperty('--name-font', "'" + cfg.nameFont + "'," + (FONT_FALLBACK[cfg.nameFont] || 'serif'));
-    r.setProperty('--body-font', "'" + cfg.bodyFont + "'," + (FONT_FALLBACK[cfg.bodyFont] || 'sans-serif'));
+    r.setProperty('--ov', String(Math.max(0, Math.min(0.85, Number(cfg.overlay) || 0))));
+    r.setProperty('--name-font', "'" + safeNameFont + "'," + (FONT_FALLBACK[safeNameFont] || 'serif'));
+    r.setProperty('--body-font', "'" + safeBodyFont + "'," + (FONT_FALLBACK[safeBodyFont] || 'sans-serif'));
     r.setProperty('--name-size', NAME_SCALES[cfg.nameScale || 'classic'] || NAME_SCALES.classic);
 
     var app = $('#app');
@@ -2261,9 +2271,10 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     renderEnvelopeArt();
 
     var stage = $('#stage');
-    var hasImg = !!cfg.bgImage;
+    var bgUrl = safeMediaUrl(cfg.bgImage);
+    var hasImg = !!bgUrl;
     stage.classList.toggle('has-img', hasImg);
-    stage.style.backgroundImage = hasImg ? 'url("' + cfg.bgImage + '")' : 'none';
+    stage.style.backgroundImage = hasImg ? 'url("' + bgUrl + '")' : 'none';
 
     if (GUEST && GUEST.name) {
       $('#coverGuest').hidden = false; $('#mainGuest').hidden = false;
@@ -2301,7 +2312,8 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     $('#lblWishMsg').textContent = rtl ? 'رسالة التهنئة' : 'Your Wish';
     $('#wishSubmit').textContent = rtl ? 'إرسال التهنئة' : 'Send Wish';
 
-    var hasPhoto = !!cfg.photo;
+    var photoUrl = safeMediaUrl(cfg.photo);
+    var hasPhoto = !!photoUrl;
     var photoWidths = { small: '176px', medium: '236px', large: '296px' };
     var photoPositions = { top: '50% 15%', center: '50% 50%', bottom: '50% 85%' };
     var photoFilters = {
@@ -2318,14 +2330,14 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
 
     $('#photoWrap').hidden = !hasPhoto;
     if (hasPhoto) {
-      $('#photo').src = cfg.photo;
+      $('#photo').src = photoUrl;
       var cap = (cfg.photoCaption || '').trim();
       $('#photoCap').hidden = !cap;
       $('#photoCap').textContent = cap;
     }
     var showCoverPic = hasPhoto && !!cfg.photoOnCover;
     $('#coverAvatarWrap').hidden = !showCoverPic;
-    if (showCoverPic) $('#coverAvatar').src = cfg.photo;
+    if (showCoverPic) $('#coverAvatar').src = photoUrl;
 
     var d = parseDateTime(W.date, W.time);
     var loc = rtl ? 'ar-EG' : 'en-US';
@@ -2392,7 +2404,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
         var row = document.createElement('div'); row.className = 'row';
         if (ev.mapsUrl || ev.venue || ev.address) {
           var mapA = document.createElement('a');
-          mapA.className = 'btn solid'; mapA.target = '_blank'; mapA.rel = 'noopener';
+          mapA.className = 'btn solid'; mapA.target = '_blank'; mapA.rel = 'noopener noreferrer';
           mapA.textContent = cfg.lMap || 'Open in Google Maps';
           mapA.href = /^https?:\\/\\//i.test(ev.mapsUrl || '')
             ? ev.mapsUrl
@@ -2401,7 +2413,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
         }
         if (ed) {
           var calA = document.createElement('a');
-          calA.className = 'btn'; calA.target = '_blank'; calA.rel = 'noopener';
+          calA.className = 'btn'; calA.target = '_blank'; calA.rel = 'noopener noreferrer';
           calA.textContent = cfg.lCal || 'Add to Calendar';
           var end = new Date(ed.getTime() + 4 * 3600 * 1000);
           calA.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' +
@@ -2429,7 +2441,8 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     });
     $('#progCard').hidden = !lines.length;
 
-    if (cfg.music) { if (bgm.getAttribute('src') !== cfg.music) bgm.src = cfg.music; }
+    var musicUrl = safeMediaUrl(cfg.music);
+    if (musicUrl) { if (bgm.getAttribute('src') !== musicUrl) bgm.src = musicUrl; }
     else { bgm.pause(); bgm.removeAttribute('src'); }
     musicUi();
 
@@ -2458,8 +2471,9 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
 
   if (PREVIEW) {
     window.addEventListener('message', function (ev) {
+      if (ev.origin !== window.location.origin) return;
       if (!ev.data || !ev.data.type) return;
-      if (ev.data.type === 'PREVIEW_UPDATE' && ev.data.wedding) {
+      if (ev.data.type === 'PREVIEW_UPDATE' && ev.data.wedding && typeof ev.data.wedding === 'object' && ev.data.wedding.config && typeof ev.data.wedding.config === 'object') {
         W = ev.data.wedding;
         render();
       } else if (ev.data.type === 'PREVIEW_VIEW') {

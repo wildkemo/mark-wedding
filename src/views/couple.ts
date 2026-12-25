@@ -1,4 +1,4 @@
-import type { Rsvp, Wedding, Wish } from '../types';
+import { sanitizeFont, sanitizeHexColor, type Rsvp, type Wedding, type Wish } from '../types';
 import { escapeHtml, safeJsonForScript } from '../html';
 
 export function renderCoupleDashboard(wedding: Wedding, rsvps: Rsvp[], wishes: Wish[]): string {
@@ -6,7 +6,11 @@ export function renderCoupleDashboard(wedding: Wedding, rsvps: Rsvp[], wishes: W
   const declinedList = rsvps.filter((r) => !r.attending);
   const totalSeats = attendingList.reduce((acc, r) => acc + (r.guestCount || 0), 0);
   const cfg = wedding.config;
-  const fontParam = encodeURIComponent(cfg.nameFont || 'Cormorant Garamond').replace(/%20/g, '+');
+  const safeFont = sanitizeFont(cfg.nameFont, 'Cormorant Garamond');
+  const safeBg = sanitizeHexColor(cfg.bgColor, '#243a54');
+  const safeAccent = sanitizeHexColor(cfg.accent, '#9d7b48');
+  const safeInk = sanitizeHexColor(cfg.ink, '#f7f2e8');
+  const fontParam = encodeURIComponent(safeFont).replace(/%20/g, '+');
 
   const rsvpRowsHtml = rsvps.length
     ? rsvps
@@ -57,10 +61,10 @@ export function renderCoupleDashboard(wedding: Wedding, rsvps: Rsvp[], wishes: W
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${fontParam}&family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap">
   <style>
     :root {
-      --theme-bg: ${escapeHtml(cfg.bgColor || '#243a54')};
-      --theme-accent: ${escapeHtml(cfg.accent || '#9d7b48')};
-      --theme-ink: ${escapeHtml(cfg.ink || '#f7f2e8')};
-      --theme-font: '${escapeHtml(cfg.nameFont || 'Cormorant Garamond')}', Georgia, serif;
+      --theme-bg: ${safeBg};
+      --theme-accent: ${safeAccent};
+      --theme-ink: ${safeInk};
+      --theme-font: '${safeFont}', Georgia, serif;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -132,7 +136,7 @@ export function renderCoupleDashboard(wedding: Wedding, rsvps: Rsvp[], wishes: W
       <p class="eyebrow">Couple Read-Only Dashboard</p>
       <h1>${escapeHtml(wedding.groom)} &amp; ${escapeHtml(wedding.bride)}</h1>
       <div class="banner-actions">
-        <a class="btn" href="/w/${encodeURIComponent(wedding.slug)}" target="_blank">View Invitation</a>
+        <a class="btn" href="/w/${encodeURIComponent(wedding.slug)}" target="_blank" rel="noopener noreferrer">View Invitation</a>
         <button class="btn solid" id="csvBtn" type="button">Export Attendance (CSV)</button>
       </div>
     </div>
@@ -168,14 +172,18 @@ export function renderCoupleDashboard(wedding: Wedding, rsvps: Rsvp[], wishes: W
         var header = ['Name', 'Status', 'Guests', 'Note', 'Date'];
         var lines = [header.join(',')].concat(ROWS.map(function (r) {
           return [r.name, r.status, r.guests, r.note, r.date].map(function (v) {
-            return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+            var s = String(v == null ? '' : v);
+            if (/^[=+\\-@\\t\\r]/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
           }).join(',');
         }));
         var blob = new Blob([lines.join('\\n')], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = url;
         a.download = ${safeJsonForScript(`${wedding.slug}-attendance.csv`)};
         a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       });
     })();
   </script>

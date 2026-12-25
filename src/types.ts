@@ -286,6 +286,89 @@ const LEGACY_CAL: Record<string, CalendarStyle> = {
   'wax-dot': 'flip-card',
 };
 
+export const GOOGLE_FONT_SPECS: Record<string, string> = {
+  'Alex Brush': 'family=Alex+Brush',
+  'Pinyon Script': 'family=Pinyon+Script',
+  'Great Vibes': 'family=Great+Vibes',
+  'Allura': 'family=Allura',
+  'Cormorant Garamond': 'family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500',
+  'Cinzel': 'family=Cinzel:wght@400;500;600',
+  'Playfair Display': 'family=Playfair+Display:ital,wght@0,500;0,600;1,500',
+  'Bodoni Moda': 'family=Bodoni+Moda:ital,wght@0,400;0,600;1,400',
+  'Italiana': 'family=Italiana',
+  'Amiri': 'family=Amiri:ital,wght@0,400;0,700;1,400',
+  'Aref Ruqaa': 'family=Aref+Ruqaa:wght@400;700',
+  'Reem Kufi': 'family=Reem+Kufi:wght@400;600',
+  'Montserrat': 'family=Montserrat:wght@300;400;500;600',
+  'Jost': 'family=Jost:wght@300;400;500',
+  'Lora': 'family=Lora:ital,wght@0,400;0,500;1,400',
+  'EB Garamond': 'family=EB+Garamond:ital,wght@0,400;0,500;1,400',
+  'Plus Jakarta Sans': 'family=Plus+Jakarta+Sans:wght@300;400;500;600',
+  'Cairo': 'family=Cairo:wght@300;400;600',
+  'Tajawal': 'family=Tajawal:wght@300;400;500;700',
+};
+
+export function sanitizeHexColor(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+    const [, r, g, b] = trimmed.toLowerCase();
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return fallback;
+}
+
+export function sanitizeFont(value: unknown, fallback: string): string {
+  if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(GOOGLE_FONT_SPECS, value)) {
+    return value;
+  }
+  return fallback;
+}
+
+export function sanitizeHttpUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim().slice(0, 1000);
+  if (!trimmed) return '';
+  if (/[\s"'<>()\\]/.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return trimmed;
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+export function sanitizeMediaUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim().slice(0, 1000);
+  if (!trimmed) return '';
+  if (/^\/media\/[a-zA-Z0-9._-]+$/.test(trimmed)) return trimmed;
+  return sanitizeHttpUrl(trimmed);
+}
+
+function clampStr(value: unknown, fallback: string, maxLen: number): string {
+  return typeof value === 'string' ? value.slice(0, maxLen) : fallback;
+}
+
+function sanitizeEventItem(raw: unknown, fallbackDate: string, idx: number): WeddingEventItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const e = raw as Partial<WeddingEventItem>;
+  const dateStr = typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : fallbackDate;
+  const timeStr = typeof e.time === 'string' && /^\d{2}:\d{2}$/.test(e.time) ? e.time : '18:30';
+  return {
+    id: typeof e.id === 'string' && e.id.trim() ? e.id.trim().slice(0, 64) : `evt-${idx + 1}`,
+    title: clampStr(e.title, '', 120),
+    date: dateStr,
+    time: timeStr,
+    venue: clampStr(e.venue, '', 200),
+    address: clampStr(e.address, '', 300),
+    mapsUrl: sanitizeHttpUrl(e.mapsUrl),
+    dressCode: clampStr(e.dressCode, '', 120),
+  };
+}
+
 export function mergeConfig(
   raw: Partial<WeddingConfig> | null | undefined,
   groom: string,
@@ -297,16 +380,33 @@ export function mergeConfig(
   const rawEnv = String(raw.envelopeStyle || '');
   const rawSeal = String(raw.sealStyle || '');
   const rawCal = String(raw.calendarStyle || '');
+  const safeEvents = Array.isArray(raw.events)
+    ? raw.events
+        .slice(0, 20)
+        .map((item, idx) => sanitizeEventItem(item, date, idx))
+        .filter((item): item is WeddingEventItem => item !== null)
+    : base.events;
+
   return {
     ...base,
-    ...raw,
-    surfaceColor: typeof raw.surfaceColor === 'string' && raw.surfaceColor ? raw.surfaceColor : base.surfaceColor,
-    envelopeColor:
-      typeof raw.envelopeColor === 'string' && raw.envelopeColor
-        ? raw.envelopeColor
-        : typeof raw.accent === 'string' && raw.accent
-          ? raw.accent
-          : base.envelopeColor,
+    intro: clampStr(raw.intro, base.intro, 200),
+    invite: clampStr(raw.invite, base.invite, 200),
+    message: clampStr(raw.message, base.message, 2000),
+    schedule: clampStr(raw.schedule, base.schedule, 3000),
+    closing: clampStr(raw.closing, base.closing, 200),
+    rsvpName: clampStr(raw.rsvpName, base.rsvpName, 160),
+    rsvpPhone: clampStr(raw.rsvpPhone, base.rsvpPhone, 40),
+    rsvpBy: clampStr(raw.rsvpBy, base.rsvpBy, 200),
+    bgImage: sanitizeMediaUrl(raw.bgImage),
+    photo: sanitizeMediaUrl(raw.photo),
+    music: sanitizeMediaUrl(raw.music),
+    bgColor: sanitizeHexColor(raw.bgColor, base.bgColor),
+    surfaceColor: sanitizeHexColor(raw.surfaceColor, base.surfaceColor),
+    envelopeColor: sanitizeHexColor(raw.envelopeColor, sanitizeHexColor(raw.accent, base.envelopeColor)),
+    ink: sanitizeHexColor(raw.ink, base.ink),
+    accent: sanitizeHexColor(raw.accent, base.accent),
+    nameFont: sanitizeFont(raw.nameFont, base.nameFont),
+    bodyFont: sanitizeFont(raw.bodyFont, base.bodyFont),
     cardStyle: CARD_STYLES.includes(raw.cardStyle as CardStyle) ? (raw.cardStyle as CardStyle) : base.cardStyle,
     ornamentStyle: ORNAMENT_STYLES.includes(raw.ornamentStyle as OrnamentStyle)
       ? (raw.ornamentStyle as OrnamentStyle)
@@ -336,14 +436,31 @@ export function mergeConfig(
     photoFilter: PHOTO_FILTERS.includes(raw.photoFilter as PhotoFilter)
       ? (raw.photoFilter as PhotoFilter)
       : base.photoFilter,
-    photoCaption: typeof raw.photoCaption === 'string' ? raw.photoCaption : base.photoCaption,
+    photoCaption: clampStr(raw.photoCaption, base.photoCaption, 200),
     photoOnCover: Boolean(raw.photoOnCover),
-    lSaveTheDate: typeof raw.lSaveTheDate === 'string' && raw.lSaveTheDate ? raw.lSaveTheDate : base.lSaveTheDate,
-    lConfirmBtn: typeof raw.lConfirmBtn === 'string' && raw.lConfirmBtn ? raw.lConfirmBtn : base.lConfirmBtn,
-    lRsvp: typeof raw.lRsvp === 'string' && raw.lRsvp && raw.lRsvp !== 'RSVP' ? raw.lRsvp : base.lRsvp,
+    lOpen: clampStr(raw.lOpen, base.lOpen, 120) || base.lOpen,
+    lDear: clampStr(raw.lDear, base.lDear, 60) || base.lDear,
+    lSaveTheDate: clampStr(raw.lSaveTheDate, base.lSaveTheDate, 120) || base.lSaveTheDate,
+    lConfirmBtn: clampStr(raw.lConfirmBtn, base.lConfirmBtn, 120) || base.lConfirmBtn,
+    lCount: clampStr(raw.lCount, base.lCount, 120) || base.lCount,
+    lDone: clampStr(raw.lDone, base.lDone, 200) || base.lDone,
+    lEvents: clampStr(raw.lEvents, base.lEvents, 120) || base.lEvents,
+    lCal: clampStr(raw.lCal, base.lCal, 120) || base.lCal,
+    lMap: clampStr(raw.lMap, base.lMap, 120) || base.lMap,
+    lProg: clampStr(raw.lProg, base.lProg, 120) || base.lProg,
+    lRsvp:
+      typeof raw.lRsvp === 'string' && raw.lRsvp && raw.lRsvp !== 'RSVP'
+        ? raw.lRsvp.slice(0, 120)
+        : base.lRsvp,
+    lWa: clampStr(raw.lWa, base.lWa, 120) || base.lWa,
+    lWishes: clampStr(raw.lWishes, base.lWishes, 120) || base.lWishes,
+    lWishesSub: clampStr(raw.lWishesSub, base.lWishesSub, 200),
     particles: raw.particles !== undefined ? Boolean(raw.particles) : base.particles,
-    events: Array.isArray(raw.events) ? raw.events : base.events,
-    overlay: typeof raw.overlay === 'number' && Number.isFinite(raw.overlay) ? raw.overlay : base.overlay,
+    events: safeEvents,
+    overlay:
+      typeof raw.overlay === 'number' && Number.isFinite(raw.overlay)
+        ? Math.max(0, Math.min(0.85, raw.overlay))
+        : base.overlay,
     rtl: Boolean(raw.rtl),
     musicOn: raw.musicOn !== undefined ? Boolean(raw.musicOn) : base.musicOn,
     enableRsvpForm: raw.enableRsvpForm !== undefined ? Boolean(raw.enableRsvpForm) : base.enableRsvpForm,
