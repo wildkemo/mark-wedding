@@ -1,0 +1,446 @@
+import {
+  type Wedding,
+  type WeddingRow,
+  type WeddingConfig,
+  type Guest,
+  type Rsvp,
+  type Wish,
+  mergeConfig,
+} from './types';
+
+export function randomId(len = 12): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+}
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || `invite-${randomId(6)}`;
+}
+
+function rowToWedding(row: WeddingRow): Wedding {
+  let parsed: Partial<WeddingConfig> = {};
+  try {
+    parsed = JSON.parse(row.config_json);
+  } catch {
+    parsed = {};
+  }
+  return {
+    id: row.id,
+    slug: row.slug,
+    coupleToken: row.couple_token,
+    groom: row.groom,
+    bride: row.bride,
+    date: row.event_date,
+    time: row.event_time,
+    config: mergeConfig(parsed, row.groom, row.bride, row.event_date),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function listWeddings(db: D1Database): Promise<Array<Wedding & { stats: { guests: number; attending: number; declined: number; seats: number; wishes: number } }>> {
+  const rows = await db
+    .prepare('SELECT * FROM weddings ORDER BY updated_at DESC')
+    .all<WeddingRow>();
+
+  const weddings = (rows.results || []).map(rowToWedding);
+  if (!weddings.length) return [];
+
+  const [guestCounts, rsvpStats, wishCounts] = await Promise.all([
+    db.prepare('SELECT wedding_id, COUNT(*) as c FROM guests GROUP BY wedding_id').all<{ wedding_id: string; c: number }>(),
+    db.prepare('SELECT wedding_id, SUM(CASE WHEN attending = 1 THEN 1 ELSE 0 END) as att, SUM(CASE WHEN attending = 0 THEN 1 ELSE 0 END) as dec, SUM(CASE WHEN attending = 1 THEN guest_count ELSE 0 END) as seats FROM rsvps GROUP BY wedding_id').all<{ wedding_id: string; att: number; dec: number; seats: number }>(),
+    db.prepare('SELECT wedding_id, COUNT(*) as c FROM wishes GROUP BY wedding_id').all<{ wedding_id: string; c: number }>(),
+  ]);
+
+  const gMap = new Map((guestCounts.results || []).map((r) => [r.wedding_id, r.c]));
+  const rMap = new Map((rsvpStats.results || []).map((r) => [r.wedding_id, r]));
+  const wMap = new Map((wishCounts.results || []).map((r) => [r.wedding_id, r.c]));
+
+  return weddings.map((w) => {
+    const r = rMap.get(w.id);
+    return {
+      ...w,
+      stats: {
+        guests: gMap.get(w.id) || 0,
+        attending: r?.att || 0,
+        declined: r?.dec || 0,
+        seats: r?.seats || 0,
+        wishes: wMap.get(w.id) || 0,
+      },
+    };
+  });
+}
+
+export async function getWeddingById(db: D1Database, id: string): Promise<Wedding | null> {
+  const row = await db.prepare('SELECT * FROM weddings WHERE id = ?').bind(id).first<WeddingRow>();
+  return row ? rowToWedding(row) : null;
+}
+
+export async function getWeddingBySlug(db: D1Database, slug: string): Promise<Wedding | null> {
+  const row = await db.prepare('SELECT * FROM weddings WHERE slug = ?').bind(slug).first<WeddingRow>();
+  return row ? rowToWedding(row) : null;
+}
+
+export async function getWeddingByCoupleToken(db: D1Database, token: string): Promise<Wedding | null> {
+  const row = await db.prepare('SELECT * FROM weddings WHERE couple_token = ?').bind(token).first<WeddingRow>();
+  return row ? rowToWedding(row) : null;
+}
+
+export async function createWedding(
+  db: D1Database,
+  input: { slug?: string; groom: string; bride: string; date: string; time: string; config?: Partial<WeddingConfig> }
+): Promise<Wedding> {
+  const id = randomId(12);
+  let slug = slugify(input.slug || `${input.groom}-${input.bride}`);
+  const existing = await getWeddingBySlug(db, slug);
+  if (existing) {
+    slug = `${slug}-${randomId(4)}`;
+  }
+  const coupleToken = randomId(20);
+  const cfg = mergeConfig(input.config, input.groom, input.bride, input.date);
+  await db
+    .prepare(
+      `INSERT INTO weddings (id, slug, couple_token, groom, bride, event_date, event_time, config_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(id, slug, coupleToken, input.groom, input.bride, input.date, input.time, JSON.stringify(cfg))
+    .run();
+  const created = await getWeddingById(db, id);
+  if (!created) throw new Error('Failed to create wedding');
+  return created;
+}
+
+export async function updateWedding(
+  db: D1Database,
+  id: string,
+  input: { slug?: string; groom: string; bride: string; date: string; time: string; config: Partial<WeddingConfig> }
+): Promise<Wedding | null> {
+  const current = await getWeddingById(db, id);
+  if (!current) return null;
+  const slug = input.slug ? slugify(input.slug) : current.slug;
+  if (slug !== current.slug) {
+    const conflict = await getWeddingBySlug(db, slug);
+    if (conflict && conflict.id !== id) {
+      throw new Error('SLUG_TAKEN');
+    }
+  }
+  const cfg = mergeConfig(input.config, input.groom, input.bride, input.date);
+  await db
+    .prepare(
+      `UPDATE weddings
+       SET slug = ?, groom = ?, bride = ?, event_date = ?, event_time = ?, config_json = ?, updated_at = datetime('now')
+       WHERE id = ?`
+    )
+    .bind(slug, input.groom, input.bride, input.date, input.time, JSON.stringify(cfg), id)
+    .run();
+  return getWeddingById(db, id);
+}
+
+export async function deleteWedding(db: D1Database, id: string): Promise<boolean> {
+  const res = await db.prepare('DELETE FROM weddings WHERE id = ?').bind(id).run();
+  return (res.meta?.changes || 0) > 0;
+}
+
+// Guests
+export async function listGuests(db: D1Database, weddingId: string): Promise<Guest[]> {
+  const [guestRows, rsvpRows] = await Promise.all([
+    db.prepare('SELECT * FROM guests WHERE wedding_id = ? ORDER BY created_at DESC').bind(weddingId).all<{
+      id: string;
+      wedding_id: string;
+      token: string;
+      name: string;
+      max_seats: number | null;
+      note: string;
+      created_at: string;
+    }>(),
+    db.prepare('SELECT * FROM rsvps WHERE wedding_id = ? AND guest_id IS NOT NULL').bind(weddingId).all<{
+      id: string;
+      wedding_id: string;
+      guest_id: string;
+      guest_name: string;
+      attending: number;
+      guest_count: number;
+      note: string;
+      created_at: string;
+      updated_at: string;
+    }>(),
+  ]);
+
+  const rsvpByGuest = new Map<string, Rsvp>();
+  for (const r of rsvpRows.results || []) {
+    rsvpByGuest.set(r.guest_id, {
+      id: r.id,
+      weddingId: r.wedding_id,
+      guestId: r.guest_id,
+      guestName: r.guest_name,
+      attending: r.attending === 1,
+      guestCount: r.guest_count,
+      note: r.note,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    });
+  }
+
+  return (guestRows.results || []).map((g) => ({
+    id: g.id,
+    weddingId: g.wedding_id,
+    token: g.token,
+    name: g.name,
+    maxSeats: g.max_seats,
+    note: g.note,
+    createdAt: g.created_at,
+    rsvp: rsvpByGuest.get(g.id) || null,
+  }));
+}
+
+export async function getGuestByToken(db: D1Database, weddingId: string, token: string): Promise<Guest | null> {
+  const g = await db
+    .prepare('SELECT * FROM guests WHERE wedding_id = ? AND token = ?')
+    .bind(weddingId, token)
+    .first<{
+      id: string;
+      wedding_id: string;
+      token: string;
+      name: string;
+      max_seats: number | null;
+      note: string;
+      created_at: string;
+    }>();
+  if (!g) return null;
+  const r = await db
+    .prepare('SELECT * FROM rsvps WHERE wedding_id = ? AND guest_id = ? LIMIT 1')
+    .bind(weddingId, g.id)
+    .first<{
+      id: string;
+      wedding_id: string;
+      guest_id: string;
+      guest_name: string;
+      attending: number;
+      guest_count: number;
+      note: string;
+      created_at: string;
+      updated_at: string;
+    }>();
+
+  return {
+    id: g.id,
+    weddingId: g.wedding_id,
+    token: g.token,
+    name: g.name,
+    maxSeats: g.max_seats,
+    note: g.note,
+    createdAt: g.created_at,
+    rsvp: r
+      ? {
+          id: r.id,
+          weddingId: r.wedding_id,
+          guestId: r.guest_id,
+          guestName: r.guest_name,
+          attending: r.attending === 1,
+          guestCount: r.guest_count,
+          note: r.note,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+        }
+      : null,
+  };
+}
+
+export async function createGuest(
+  db: D1Database,
+  weddingId: string,
+  input: { name: string; maxSeats?: number | null; note?: string }
+): Promise<Guest> {
+  const id = randomId(12);
+  const baseSlug = slugify(input.name).slice(0, 24);
+  const token = `${baseSlug}-${randomId(4)}`;
+  const maxSeats =
+    typeof input.maxSeats === 'number' && Number.isFinite(input.maxSeats) && input.maxSeats > 0
+      ? Math.floor(input.maxSeats)
+      : null;
+  await db
+    .prepare('INSERT INTO guests (id, wedding_id, token, name, max_seats, note) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, weddingId, token, input.name.trim(), maxSeats, (input.note || '').trim())
+    .run();
+
+  return {
+    id,
+    weddingId,
+    token,
+    name: input.name.trim(),
+    maxSeats,
+    note: (input.note || '').trim(),
+    createdAt: new Date().toISOString(),
+    rsvp: null,
+  };
+}
+
+export async function deleteGuest(db: D1Database, weddingId: string, guestId: string): Promise<boolean> {
+  const res = await db
+    .prepare('DELETE FROM guests WHERE id = ? AND wedding_id = ?')
+    .bind(guestId, weddingId)
+    .run();
+  return (res.meta?.changes || 0) > 0;
+}
+
+// RSVPs
+export async function listRsvps(db: D1Database, weddingId: string): Promise<Rsvp[]> {
+  const rows = await db
+    .prepare('SELECT * FROM rsvps WHERE wedding_id = ? ORDER BY updated_at DESC')
+    .bind(weddingId)
+    .all<{
+      id: string;
+      wedding_id: string;
+      guest_id: string | null;
+      guest_name: string;
+      attending: number;
+      guest_count: number;
+      note: string;
+      created_at: string;
+      updated_at: string;
+    }>();
+
+  return (rows.results || []).map((r) => ({
+    id: r.id,
+    weddingId: r.wedding_id,
+    guestId: r.guest_id,
+    guestName: r.guest_name,
+    attending: r.attending === 1,
+    guestCount: r.guest_count,
+    note: r.note,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }));
+}
+
+export async function submitRsvp(
+  db: D1Database,
+  weddingId: string,
+  input: { guestToken?: string; guestName: string; attending: boolean; guestCount: number; note?: string }
+): Promise<Rsvp> {
+  let guest: Guest | null = null;
+  if (input.guestToken) {
+    guest = await getGuestByToken(db, weddingId, input.guestToken);
+  }
+  const cleanName = (input.guestName || guest?.name || '').trim().slice(0, 120);
+  if (!cleanName) throw new Error('Name is required');
+
+  let count = input.attending ? Math.max(1, Math.min(20, Math.floor(input.guestCount || 1))) : 0;
+  if (input.attending && guest?.maxSeats && count > guest.maxSeats) {
+    count = guest.maxSeats;
+  }
+  const note = (input.note || '').trim().slice(0, 500);
+  const attendingInt = input.attending ? 1 : 0;
+
+  if (guest && guest.rsvp) {
+    await db
+      .prepare(
+        `UPDATE rsvps SET guest_name = ?, attending = ?, guest_count = ?, note = ?, updated_at = datetime('now')
+         WHERE id = ?`
+      )
+      .bind(cleanName, attendingInt, count, note, guest.rsvp.id)
+      .run();
+    return {
+      ...guest.rsvp,
+      guestName: cleanName,
+      attending: input.attending,
+      guestCount: count,
+      note,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  const id = randomId(12);
+  await db
+    .prepare(
+      `INSERT INTO rsvps (id, wedding_id, guest_id, guest_name, attending, guest_count, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(id, weddingId, guest?.id || null, cleanName, attendingInt, count, note)
+    .run();
+
+  const now = new Date().toISOString();
+  return {
+    id,
+    weddingId,
+    guestId: guest?.id || null,
+    guestName: cleanName,
+    attending: input.attending,
+    guestCount: count,
+    note,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export async function deleteRsvp(db: D1Database, weddingId: string, rsvpId: string): Promise<boolean> {
+  const res = await db
+    .prepare('DELETE FROM rsvps WHERE id = ? AND wedding_id = ?')
+    .bind(rsvpId, weddingId)
+    .run();
+  return (res.meta?.changes || 0) > 0;
+}
+
+// Wishes
+export async function listWishes(db: D1Database, weddingId: string): Promise<Wish[]> {
+  const rows = await db
+    .prepare('SELECT * FROM wishes WHERE wedding_id = ? ORDER BY created_at DESC LIMIT 200')
+    .bind(weddingId)
+    .all<{
+      id: string;
+      wedding_id: string;
+      author_name: string;
+      message: string;
+      created_at: string;
+    }>();
+
+  return (rows.results || []).map((w) => ({
+    id: w.id,
+    weddingId: w.wedding_id,
+    authorName: w.author_name,
+    message: w.message,
+    createdAt: w.created_at,
+  }));
+}
+
+export async function createWish(
+  db: D1Database,
+  weddingId: string,
+  input: { authorName: string; message: string }
+): Promise<Wish> {
+  const authorName = (input.authorName || '').trim().slice(0, 100);
+  const message = (input.message || '').trim().slice(0, 800);
+  if (!authorName || !message) throw new Error('Name and message are required');
+  const id = randomId(12);
+  await db
+    .prepare('INSERT INTO wishes (id, wedding_id, author_name, message) VALUES (?, ?, ?, ?)')
+    .bind(id, weddingId, authorName, message)
+    .run();
+  return {
+    id,
+    weddingId,
+    authorName,
+    message,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export async function deleteWish(db: D1Database, weddingId: string, wishId: string): Promise<boolean> {
+  const res = await db
+    .prepare('DELETE FROM wishes WHERE id = ? AND wedding_id = ?')
+    .bind(wishId, weddingId)
+    .run();
+  return (res.meta?.changes || 0) > 0;
+}
