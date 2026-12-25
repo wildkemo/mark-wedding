@@ -41,7 +41,7 @@ A full-stack, **$0/month — zero credit card required** digital wedding invitat
 2. Log in from your terminal and create your free D1 database:
    ```bash
    npx cf auth login
-   npx cf d1 create wedding-invitations-db
+   npx cf d1 create --name wedding-invitations-db
    ```
    Copy the database ID printed in the terminal and replace every occurrence of `11111111-1111-4111-8111-111111111111` in `cloudflare.config.ts` and `package.json` (`db:migrate:local` and `db:migrate:remote`).
 3. Apply the migrations to your live D1 database:

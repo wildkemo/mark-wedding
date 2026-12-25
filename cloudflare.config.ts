@@ -12,8 +12,8 @@ export default defineConfig({
 		env: {
 			DB: bindings.d1({
 				name: "wedding-invitations-db",
-				// Local placeholder UUIDv4; replace with your real ID from `npx cf d1 create wedding-invitations-db` before deploying.
-				id: "11111111-1111-4111-8111-111111111111",
+				// Local placeholder UUIDv4; replace with your real ID from `npx cf d1 create --name wedding-invitations-db` before deploying.
+				id: "1efe9a39-6d4f-4451-8d6b-a3824d3e8ad8",
 			}),
 			ADMIN_PASSWORD: bindings.secret(),
 			SESSION_SECRET: bindings.secret(),

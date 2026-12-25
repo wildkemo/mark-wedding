@@ -29,7 +29,7 @@
 1. Log in to Cloudflare and create the D1 database:
    ```bash
    npx cf auth login
-   npx cf d1 create wedding-invitations-db
+   npx cf d1 create --name wedding-invitations-db
    ```
    Replace every occurrence of the placeholder ID `11111111-1111-4111-8111-111111111111` in `cloudflare.config.ts` and `package.json` (`db:migrate:local` and `db:migrate:remote`) with the printed database ID.
 

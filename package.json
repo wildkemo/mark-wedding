@@ -9,8 +9,8 @@
     "deploy": "cf deploy",
     "typecheck": "tsc --noEmit",
     "cf-typegen": "cf workers types",
-    "db:migrate:local": "cf d1 migrations apply 11111111-1111-4111-8111-111111111111 --local",
-    "db:migrate:remote": "cf d1 migrations apply 11111111-1111-4111-8111-111111111111"
+    "db:migrate:local": "cf d1 migrations apply 1efe9a39-6d4f-4451-8d6b-a3824d3e8ad8 --local",
+    "db:migrate:remote": "cf d1 migrations apply 1efe9a39-6d4f-4451-8d6b-a3824d3e8ad8"
   },
   "dependencies": {
     "hono": "^4.7.0"
