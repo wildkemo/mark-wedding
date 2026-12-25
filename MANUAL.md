@@ -22,16 +22,16 @@
    npm run dev
    ```
 
-5. Open `http://localhost:8787/admin`.
+5. Open `http://localhost:5173/admin` (or the URL printed in your terminal).
 
 ## Production (Cloudflare Workers)
 
 1. Log in to Cloudflare and create the D1 database:
    ```bash
-   npx wrangler login
-   npx wrangler d1 create wedding-invitations-db
+   npx cf auth login
+   npx cf d1 create wedding-invitations-db
    ```
-   Replace `REPLACE_WITH_YOUR_D1_DATABASE_ID` in `wrangler.jsonc` with the printed `database_id`.
+   Replace every occurrence of the placeholder ID `11111111-1111-4111-8111-111111111111` in `cloudflare.config.ts` and `package.json` (`db:migrate:local` and `db:migrate:remote`) with the printed database ID.
 
 2. Apply remote D1 migrations:
    ```bash
@@ -40,8 +40,8 @@
 
 3. Set secrets:
    ```bash
-   npx wrangler secret put ADMIN_PASSWORD
-   npx wrangler secret put SESSION_SECRET
+   npx cf workers secrets update ADMIN_PASSWORD --worker wedding-invitations
+   npx cf workers secrets update SESSION_SECRET --worker wedding-invitations
    ```
 
 4. Deploy:

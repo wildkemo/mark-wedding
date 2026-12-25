@@ -4,18 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
     "typecheck": "tsc --noEmit",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+    "cf-typegen": "cf workers types",
+    "db:migrate:local": "cf d1 migrations apply 11111111-1111-4111-8111-111111111111 --local",
+    "db:migrate:remote": "cf d1 migrations apply 11111111-1111-4111-8111-111111111111"
   },
   "dependencies": {
     "hono": "^4.7.0"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0",
     "@cloudflare/workers-types": "^4.20250408.0",
+    "cf": "^1.4.0",
     "typescript": "^5.8.0",
-    "wrangler": "^4.10.0"
+    "vite": "^8.0.0"
   }
 }
