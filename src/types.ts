@@ -234,7 +234,7 @@ export function defaultWeddingConfig(groom = 'Omar', bride = 'Laila', date = '20
     lRsvp: 'Attendance',
     lWa: 'Message on WhatsApp',
     lWishes: 'Wishes & Blessings',
-    lWishesSub: 'Leave a note for the happy couple',
+    lWishesSub: 'Leave a private note for the happy couple',
   };
 }
 

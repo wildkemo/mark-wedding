@@ -156,12 +156,9 @@ app.get('/w/:slug', async (c) => {
   }
   const rawToken = c.req.query('g') || '';
   const guestToken = rawToken.length <= 80 ? rawToken : '';
-  const [guest, wishes] = await Promise.all([
-    guestToken ? getGuestByToken(c.env.DB, wedding.id, guestToken) : Promise.resolve(null),
-    listWishes(c.env.DB, wedding.id),
-  ]);
+  const guest = guestToken ? await getGuestByToken(c.env.DB, wedding.id, guestToken) : null;
   const origin = new URL(c.req.url).origin;
-  return c.html(renderInvitationPage({ wedding, guest, wishes, origin }));
+  return c.html(renderInvitationPage({ wedding, guest, wishes: [], origin }));
 });
 
 // 3. Couple Read-Only RSVP & Wishes Dashboard
@@ -263,7 +260,7 @@ app.post('/api/public/weddings/:slug/wishes', async (c) => {
       authorName: String(body.authorName || ''),
       message: String(body.message || ''),
     });
-    return c.json({ wish }, 201);
+    return c.json({ ok: true, id: wish.id }, 201);
   } catch (err) {
     return c.json(
       { error: publicErrorMessage(err, new Set(['Name and message are required']), 'Invalid wish') },
@@ -307,15 +304,7 @@ app.get('/admin/preview', async (c) => {
         createdAt: '',
         rsvp: null,
       },
-      wishes: [
-        {
-          id: 'w1',
-          weddingId: 'preview',
-          authorName: 'Sarah & Kareem',
-          message: 'Wishing you a lifetime of love and happiness together!',
-          createdAt: '',
-        },
-      ],
+      wishes: [],
       origin,
       previewMode: true,
     })

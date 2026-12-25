@@ -64,7 +64,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     : `${origin}/w/${encodeURIComponent(wedding.slug)}`;
 
   const fontsUrl = buildFontsUrl(cfg.nameFont, cfg.bodyFont, previewMode);
-  const payload = safeJsonForScript({ wedding, guest, wishes, previewMode });
+  const payload = safeJsonForScript({ wedding, guest, previewMode });
 
   return `<!doctype html>
 <html lang="${cfg.rtl ? 'ar' : 'en'}">
@@ -1456,7 +1456,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
         </div>
         <button class="btn solid" type="submit" id="wishSubmit">Send Wish</button>
       </form>
-      <div class="wishes-list" id="wishesList"></div>
+      <p class="rsvp-status-pill" id="wishSentNote" hidden></p>
     </section>
 
     <p class="closing reveal" id="closing"></p>
@@ -1507,7 +1507,6 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
   var BOOT = ${payload};
   var W = BOOT.wedding;
   var GUEST = BOOT.guest;
-  var WISHES = BOOT.wishes || [];
   var PREVIEW = !!BOOT.previewMode;
 
   var FONT_FALLBACK = {
@@ -2171,28 +2170,9 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     catch (e) { toast(W.config.rsvpPhone || ''); }
   });
 
-  function renderWishes() {
-    var list = $('#wishesList');
-    list.textContent = '';
-    if (!WISHES.length) {
-      var empty = document.createElement('p');
-      empty.style.textAlign = 'center'; empty.style.fontSize = '.9rem';
-      empty.textContent = W.config.rtl ? 'كن أول من يكتب تهنئة للعروسين!' : 'Be the first to leave a wish for the couple!';
-      list.appendChild(empty);
-      return;
-    }
-    WISHES.forEach(function (w) {
-      var item = document.createElement('div');
-      item.className = 'wish-item';
-      var st = document.createElement('strong'); st.textContent = w.authorName;
-      var p = document.createElement('p'); p.textContent = w.message;
-      item.appendChild(st); item.appendChild(p); list.appendChild(item);
-    });
-  }
-
   $('#wishForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    if (PREVIEW) { toast('Preview mode: Wishes work on the live link.'); return; }
+    if (PREVIEW) { toast('Preview mode: Private wishes work on the live link.'); return; }
     var btn = $('#wishSubmit');
     btn.disabled = true;
     fetch('/api/public/weddings/' + encodeURIComponent(W.slug) + '/wishes', {
@@ -2202,11 +2182,16 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         btn.disabled = false;
-        if (!res.ok) { toast(res.d.error || 'Could not post wish'); return; }
-        WISHES.unshift(res.d.wish);
+        if (!res.ok) { toast(res.d.error || 'Could not send wish'); return; }
         $('#w-msg').value = '';
-        renderWishes();
-        toast(W.config.rtl ? 'تم إرسال تهنئتك بنجاح!' : 'Your wish has been posted!');
+        var sentNote = $('#wishSentNote');
+        if (sentNote) {
+          sentNote.hidden = false;
+          sentNote.textContent = W.config.rtl
+            ? '✓ تم إرسال تهنئتك للعروسين بشكل خاص!'
+            : '✓ Sent privately to the couple. Thank you!';
+        }
+        toast(W.config.rtl ? 'تم إرسال تهنئتك للعروسين بشكل خاص!' : 'Your wish was sent privately to the couple!');
       })
       .catch(function () { btn.disabled = false; toast('Network error. Please try again.'); });
   });
@@ -2448,7 +2433,6 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
 
     $('#wishesCard').hidden = !cfg.enableWishes;
     renderRsvpState();
-    renderWishes();
     tick();
     if (isOpened) observeReveals();
   }
