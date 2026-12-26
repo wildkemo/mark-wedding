@@ -400,10 +400,10 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     /* 5. Top & Bottom Overlay Typography (cleanly positioned, fades smoothly on unseal) */
     .env-top-ui {
       position: absolute;
-      top: clamp(18px, 5.5dvh, 48px);
+      top: clamp(92px, 19.5dvh, 168px);
       left: 50%;
       transform: translate3d(-50%, 0, 12px);
-      width: min(520px, 88vw);
+      width: min(540px, 92vw);
       z-index: 6;
       display: grid;
       justify-items: center;
@@ -411,6 +411,38 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       text-align: center;
       pointer-events: none;
       transition: opacity .32s ease, transform .35s var(--ease-out);
+    }
+    .env-top-ui.has-parents {
+      top: clamp(64px, 14dvh, 128px);
+      gap: 6px;
+    }
+    .env-top-ui.has-avatar {
+      top: clamp(32px, 8.5dvh, 72px);
+      gap: 6px;
+    }
+    .env-top-ui.has-avatar.has-parents {
+      top: clamp(22px, 6dvh, 52px);
+      gap: 5px;
+    }
+    .env-top-ui.has-avatar.has-parents .cover-avatar-wrap {
+      width: 70px;
+      height: 70px;
+    }
+    @media (max-height: 700px) {
+      .env-top-ui {
+        top: clamp(64px, 15.5dvh, 120px);
+      }
+      .env-top-ui.has-parents {
+        top: clamp(42px, 11.5dvh, 92px);
+      }
+      .env-top-ui.has-avatar.has-parents .cover-avatar-wrap {
+        width: 58px;
+        height: 58px;
+      }
+      .env-top-ui.has-avatar.has-parents {
+        top: clamp(16px, 4.5dvh, 36px);
+        gap: 4px;
+      }
     }
     .env-top-ui .eyebrow {
       color: var(--env-ink, var(--ink));
@@ -422,14 +454,14 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     }
     .env-bottom-ui {
       position: absolute;
-      bottom: clamp(22px, 6.5dvh, 58px);
+      bottom: clamp(18px, 5dvh, 44px);
       left: 50%;
       transform: translate3d(-50%, 0, 12px);
-      width: min(560px, 88vw);
+      width: min(580px, 92vw);
       z-index: 6;
       display: grid;
       justify-items: center;
-      gap: 8px;
+      gap: 7px;
       text-align: center;
       transition: opacity .32s ease, transform .35s var(--ease-out);
     }
@@ -557,6 +589,115 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       margin: 2px 0 8px;
       max-width: 34ch;
       font-size: .94rem;
+    }
+    .hero-couple {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      margin: .14em 0 .1em;
+      width: 100%;
+    }
+    .hero-person {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      width: 100%;
+    }
+    .hero-name {
+      font-family: var(--name-font);
+      font-weight: 400;
+      line-height: 1.06;
+      font-size: var(--name-size);
+      margin: 0;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .hero-amp {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: calc(var(--name-size) * 0.44);
+      font-style: italic;
+      color: var(--accent);
+      line-height: 1.1;
+      margin: 2px 0;
+    }
+    .parent-unit {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      width: 100%;
+      max-width: 100%;
+      text-align: center;
+    }
+    .hero-person .parent-unit {
+      margin: 2px 0 6px;
+    }
+    .parent-role {
+      font-family: var(--body-font);
+      font-size: .62rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--accent);
+    }
+    .parents-block {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      margin: 2px 0 4px;
+      width: 100%;
+      max-width: 100%;
+      text-align: center;
+    }
+    .parents-line {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(.94rem, 3.6vw, 1.14rem);
+      line-height: 1.3;
+      font-weight: 500;
+      letter-spacing: .02em;
+      color: var(--ink);
+      text-wrap: balance;
+      max-width: 100%;
+    }
+    .cover-parents {
+      gap: 6px;
+      margin: 4px 0 2px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, .22);
+      border-top-color: color-mix(in srgb, var(--env-ink, var(--ink)) 22%, transparent);
+      width: min(340px, 90%);
+    }
+    .cover-parents .parent-unit {
+      gap: 1px;
+    }
+    .cover-parents .parent-role {
+      font-size: .56rem;
+      letter-spacing: .2em;
+      color: var(--env-ink, var(--ink));
+      opacity: .74;
+    }
+    .cover-parents .parents-line {
+      font-size: clamp(.78rem, 3.1vw, .96rem);
+      line-height: 1.25;
+      color: var(--env-ink, var(--ink));
+      opacity: .92;
+    }
+    [dir="rtl"] .parent-role {
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: .74rem;
+    }
+    [dir="rtl"] .cover-parents .parent-role {
+      font-size: .68rem;
+    }
+    [dir="rtl"] .parents-line {
+      font-family: var(--body-font);
+      font-size: clamp(.84rem, 3.2vw, 1.02rem);
+      letter-spacing: 0;
+    }
+    [dir="rtl"] .cover-parents .parents-line {
+      font-size: clamp(.72rem, 2.8vw, .88rem);
     }
 
     /* Buttons */
@@ -1351,6 +1492,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
           </div>
           <div class="guest-pill" id="coverGuest" hidden><span id="coverDear"></span> <strong id="coverGuestName"></strong></div>
           <p class="eyebrow" id="c-intro"></p>
+          <div class="parents-block cover-parents" id="coverParents" hidden></div>
         </div>
 
         <!-- 6. Sculpted 3D Wax Seal at the center of the screen -->
@@ -1383,7 +1525,17 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
         <p class="photo-cap" id="photoCap" hidden></p>
       </div>
       <p class="eyebrow" id="m-intro"></p>
-      <h2 class="names" style="margin:.1em 0"><span class="o-groom"></span><span class="amp">&amp;</span><span class="o-bride"></span></h2>
+      <div class="hero-couple" id="heroCouple">
+        <div class="hero-person">
+          <h2 class="hero-name o-groom"></h2>
+          <div class="parent-unit" id="heroGroomParents" hidden></div>
+        </div>
+        <span class="hero-amp" aria-hidden="true">&amp;</span>
+        <div class="hero-person">
+          <h2 class="hero-name o-bride"></h2>
+          <div class="parent-unit" id="heroBrideParents" hidden></div>
+        </div>
+      </div>
       <p class="invite-line" id="m-invite" style="margin:0"></p>
       <div class="divider" id="heroDivider" aria-hidden="true"></div>
     </header>
@@ -1668,15 +1820,25 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var cx = Math.round(vw / 2);
     var isPortrait = vh > vw;
 
-    // On mobile portrait, place Groom & Bride names prominently in the top area above the seal!
+    // On mobile portrait, place Groom & Bride names (and optional parents) prominently in the top area above the seal
     var coverNames = $('#coverNames');
+    var coverParents = $('#coverParents');
     var topUi = $('#envTopUi');
     var botUi = $('#envBottomUi');
     if (coverNames && topUi && botUi) {
       if (isPortrait) {
         if (coverNames.parentNode !== topUi) topUi.appendChild(coverNames);
+        if (coverParents && (coverParents.parentNode !== topUi || coverParents.previousSibling !== coverNames)) {
+          topUi.appendChild(coverParents);
+        }
       } else {
         if (coverNames.parentNode !== botUi) botUi.insertBefore(coverNames, botUi.firstChild);
+        if (coverParents) {
+          var nextRef = coverNames.nextSibling;
+          if (coverParents.parentNode !== botUi || coverParents.previousSibling !== coverNames) {
+            botUi.insertBefore(coverParents, nextRef);
+          }
+        }
       }
     }
 
@@ -1991,16 +2153,82 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
   bgm.addEventListener('play', musicUi);
   bgm.addEventListener('pause', musicUi);
 
-  // 4-Stage Physical Envelope Opening Choreography
+  // 4-Stage Physical Envelope Opening Choreography + Gentle Auto-Scroll
   var cover = $('#cover'), main = $('#main'), root = document.documentElement;
   var isOpened = false;
   var timers = [];
+  var autoScrollRaf = null;
+  var autoScrollActive = false;
+  var autoScrollPos = 0;
+  var autoScrollStartTs = 0;
+  var autoScrollLastTs = 0;
+  var autoScrollSpeed = 52; // px per second
+  var userInteractedAfterOpen = false;
+
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function stopAutoScroll() {
+    if (autoScrollRaf !== null) {
+      cancelAnimationFrame(autoScrollRaf);
+      autoScrollRaf = null;
+    }
+    autoScrollActive = false;
+  }
+
+  function stepAutoScroll(ts) {
+    if (!autoScrollActive || !isOpened || main.hidden) {
+      stopAutoScroll();
+      return;
+    }
+    if (!autoScrollStartTs) {
+      autoScrollStartTs = ts;
+      autoScrollLastTs = ts;
+      autoScrollPos = window.scrollY || window.pageYOffset || 0;
+    }
+    var dt = Math.min(64, Math.max(0, ts - autoScrollLastTs));
+    autoScrollLastTs = ts;
+    var elapsed = ts - autoScrollStartTs;
+    var ramp = Math.min(1, elapsed / 900);
+    var ease = ramp * ramp * (3 - 2 * ramp);
+    var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (maxScroll <= 1 || autoScrollPos >= maxScroll - 1) {
+      stopAutoScroll();
+      return;
+    }
+    autoScrollPos = Math.min(maxScroll, autoScrollPos + (autoScrollSpeed * ease * dt) / 1000);
+    window.scrollTo(0, autoScrollPos);
+    autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+  }
+
+  function startAutoScroll() {
+    stopAutoScroll();
+    if (!W.config.autoScroll || userInteractedAfterOpen) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    autoScrollActive = true;
+    autoScrollStartTs = 0;
+    autoScrollLastTs = 0;
+    autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+  }
+
+  function handleUserScrollInteract() {
+    if (isOpened && !main.hidden) userInteractedAfterOpen = true;
+    stopAutoScroll();
+  }
+  ['wheel', 'touchstart', 'pointerdown'].forEach(function (evtName) {
+    window.addEventListener(evtName, handleUserScrollInteract, { passive: true });
+  });
+  window.addEventListener('keydown', function (e) {
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].indexOf(e.key) > -1) {
+      handleUserScrollInteract();
+    }
+  });
 
   function openInv(instant) {
     if (isOpened && !instant) return;
     isOpened = true;
+    userInteractedAfterOpen = false;
     clearTimers();
+    stopAutoScroll();
     playMusic();
 
     if (instant) {
@@ -2030,11 +2258,15 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       requestAnimationFrame(observeReveals);
     }, 1140));
     timers.push(setTimeout(function () { cover.hidden = true; }, 1780));
+    // Stage 5: Gently auto-scroll down after a short pause on the hero
+    timers.push(setTimeout(function () { startAutoScroll(); }, 2400));
   }
 
   function showCover() {
     isOpened = false;
+    userInteractedAfterOpen = false;
     clearTimers();
+    stopAutoScroll();
     cover.hidden = false;
     cover.classList.remove('s-unseal', 's-flap', 's-flap-behind', 's-pull', 's-done');
     main.hidden = true;
@@ -2051,7 +2283,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
 
   // RSVP Modal
   var rsvpModal = $('#rsvpModal');
-  function openRsvpModal() { rsvpModal.classList.add('open'); }
+  function openRsvpModal() { stopAutoScroll(); rsvpModal.classList.add('open'); }
   function closeRsvpModal() { rsvpModal.classList.remove('open'); }
   $('#openRsvpModalBtn').addEventListener('click', openRsvpModal);
   $('#closeRsvpModal').addEventListener('click', closeRsvpModal);
@@ -2272,6 +2504,63 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       $('#coverGuest').hidden = true; $('#mainGuest').hidden = true;
     }
 
+    function formatParentSide(father, mother, joiner) {
+      var f = (father || '').trim();
+      var m = (mother || '').trim();
+      if (f && m) return f + ' ' + joiner + ' ' + m;
+      return f || m || '';
+    }
+    function buildParentUnit(roleText, namesText) {
+      var unit = document.createElement('div');
+      unit.className = 'parent-unit';
+      var role = document.createElement('span');
+      role.className = 'parent-role';
+      role.textContent = roleText;
+      var line = document.createElement('p');
+      line.className = 'parents-line';
+      line.textContent = namesText;
+      unit.appendChild(role);
+      unit.appendChild(line);
+      return unit;
+    }
+    function fillParentUnit(el, roleText, namesText) {
+      if (!el) return false;
+      el.textContent = '';
+      if (!namesText) { el.hidden = true; return false; }
+      var role = document.createElement('span');
+      role.className = 'parent-role';
+      role.textContent = roleText;
+      var line = document.createElement('p');
+      line.className = 'parents-line';
+      line.textContent = namesText;
+      el.appendChild(role);
+      el.appendChild(line);
+      el.hidden = false;
+      return true;
+    }
+
+    var joiner = rtl ? 'و' : '&';
+    var sonLabel = rtl ? 'نجل' : 'Son of';
+    var daughterLabel = rtl ? 'كريمة' : 'Daughter of';
+    var gLine = formatParentSide(cfg.groomFather, cfg.groomMother, joiner);
+    var bLine = formatParentSide(cfg.brideFather, cfg.brideMother, joiner);
+
+    fillParentUnit($('#heroGroomParents'), sonLabel, gLine);
+    fillParentUnit($('#heroBrideParents'), daughterLabel, bLine);
+
+    var coverParentsEl = $('#coverParents');
+    var hasCoverParents = false;
+    if (cfg.parentsOnCover && (gLine || bLine) && coverParentsEl) {
+      coverParentsEl.textContent = '';
+      if (gLine) coverParentsEl.appendChild(buildParentUnit(sonLabel, gLine));
+      if (bLine) coverParentsEl.appendChild(buildParentUnit(daughterLabel, bLine));
+      coverParentsEl.hidden = false;
+      hasCoverParents = true;
+    } else if (coverParentsEl) {
+      coverParentsEl.textContent = '';
+      coverParentsEl.hidden = true;
+    }
+
     $('#monogram').textContent = initials(W.groom, W.bride);
     setText('.o-groom', W.groom);
     setText('.o-bride', W.bride);
@@ -2323,6 +2612,11 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var showCoverPic = hasPhoto && !!cfg.photoOnCover;
     $('#coverAvatarWrap').hidden = !showCoverPic;
     if (showCoverPic) $('#coverAvatar').src = photoUrl;
+    var envTopUi = $('#envTopUi');
+    if (envTopUi) {
+      envTopUi.classList.toggle('has-avatar', showCoverPic);
+      envTopUi.classList.toggle('has-parents', hasCoverParents);
+    }
 
     var d = parseDateTime(W.date, W.time);
     var loc = rtl ? 'ar-EG' : 'en-US';

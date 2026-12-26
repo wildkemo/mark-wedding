@@ -81,6 +81,12 @@ export interface WeddingConfig {
   photoFilter: PhotoFilter;
   photoCaption: string;
   photoOnCover: boolean;
+  groomFather: string;
+  groomMother: string;
+  brideFather: string;
+  brideMother: string;
+  parentsOnCover: boolean;
+  autoScroll: boolean;
   particles: boolean;
   rtl: boolean;
   musicOn: boolean;
@@ -196,6 +202,12 @@ export function defaultWeddingConfig(groom = 'Omar', bride = 'Laila', date = '20
     photoFilter: 'none',
     photoCaption: '',
     photoOnCover: false,
+    groomFather: '',
+    groomMother: '',
+    brideFather: '',
+    brideMother: '',
+    parentsOnCover: false,
+    autoScroll: true,
     particles: true,
     rtl: false,
     musicOn: true,
@@ -438,6 +450,12 @@ export function mergeConfig(
       : base.photoFilter,
     photoCaption: clampStr(raw.photoCaption, base.photoCaption, 200),
     photoOnCover: Boolean(raw.photoOnCover),
+    groomFather: clampStr(raw.groomFather, base.groomFather, 120),
+    groomMother: clampStr(raw.groomMother, base.groomMother, 120),
+    brideFather: clampStr(raw.brideFather, base.brideFather, 120),
+    brideMother: clampStr(raw.brideMother, base.brideMother, 120),
+    parentsOnCover: Boolean(raw.parentsOnCover),
+    autoScroll: raw.autoScroll !== undefined ? Boolean(raw.autoScroll) : base.autoScroll,
     lOpen: clampStr(raw.lOpen, base.lOpen, 120) || base.lOpen,
     lDear: clampStr(raw.lDear, base.lDear, 60) || base.lDear,
     lSaveTheDate: clampStr(raw.lSaveTheDate, base.lSaveTheDate, 120) || base.lSaveTheDate,

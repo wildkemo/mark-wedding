@@ -710,6 +710,20 @@ export function renderAdminDashboardPage(): string {
           <div class="field"><label>Wedding Date (Calendar &amp; Countdown)</label><input id="e-date" type="date"></div>
           <div class="field"><label>Start Time</label><input id="e-time" type="time"></div>
         </div>
+        <div class="group-title">Parents' Names (Optional)</div>
+        <p class="hint" style="margin-top:-4px;">Displays cleanly as <strong>Son of</strong> / <strong>Daughter of</strong> (or <strong>نجل</strong> / <strong>كريمة</strong> in Arabic). Enter father only, or both on one line.</p>
+        <div class="two">
+          <div class="field"><label>Groom's Father</label><input data-cfg="groomFather" type="text" placeholder="e.g. Mr. Ahmed Hassan"></div>
+          <div class="field"><label>Groom's Mother</label><input data-cfg="groomMother" type="text" placeholder="Optional — e.g. Mrs. Mona Ali"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>Bride's Father</label><input data-cfg="brideFather" type="text" placeholder="e.g. Mr. Khaled Samir"></div>
+          <div class="field"><label>Bride's Mother</label><input data-cfg="brideMother" type="text" placeholder="Optional — e.g. Mrs. Sara Nabil"></div>
+        </div>
+        <label class="check-card" style="margin:6px 0 4px;">
+          <div><span>Show Parents' Names on Outer Envelope</span><small>Displays the parents' names on the closed envelope cover</small></div>
+          <input data-cfg="parentsOnCover" type="checkbox">
+        </label>
         <div class="field"><label>Line Above Names</label><input data-cfg="intro" type="text"></div>
         <div class="field"><label>Line Below Names</label><input data-cfg="invite" type="text"></div>
         <div class="field"><label>Welcome Message</label><textarea data-cfg="message"></textarea></div>
@@ -968,6 +982,10 @@ export function renderAdminDashboardPage(): string {
         <label class="check-card">
           <div><span>Floating Gold Shimmer Motes</span><small>Subtle 60fps ambient gold dust floating across the backdrop</small></div>
           <input data-cfg="particles" type="checkbox">
+        </label>
+        <label class="check-card">
+          <div><span>Auto-scroll After Envelope Opens</span><small>Gently glides down the invitation until the guest scrolls or taps</small></div>
+          <input data-cfg="autoScroll" type="checkbox">
         </label>
       </div>
 
@@ -1697,7 +1715,7 @@ export function renderAdminDashboardPage(): string {
         var zv = $('#zoomVal');
         if (zv) zv.textContent = Number(current.config.photoZoom || 1).toFixed(2).replace(/0$/, '') + 'x';
       }
-      if (k === 'photoOnCover' && frame.contentWindow) {
+      if ((k === 'photoOnCover' || k === 'parentsOnCover') && frame.contentWindow) {
         document.querySelectorAll('#viewSeg button').forEach(function (x) { x.classList.toggle('active', x.dataset.pview === 'cover'); });
         frame.contentWindow.postMessage({ type: 'PREVIEW_VIEW', view: 'cover' }, location.origin);
       }
