@@ -86,6 +86,7 @@ export interface WeddingConfig {
   brideFather: string;
   brideMother: string;
   parentsOnCover: boolean;
+  brideFirst: boolean;
   autoScroll: boolean;
   particles: boolean;
   rtl: boolean;
@@ -207,6 +208,7 @@ export function defaultWeddingConfig(groom = 'Omar', bride = 'Laila', date = '20
     brideFather: '',
     brideMother: '',
     parentsOnCover: false,
+    brideFirst: false,
     autoScroll: true,
     particles: true,
     rtl: false,
@@ -455,6 +457,7 @@ export function mergeConfig(
     brideFather: clampStr(raw.brideFather, base.brideFather, 120),
     brideMother: clampStr(raw.brideMother, base.brideMother, 120),
     parentsOnCover: Boolean(raw.parentsOnCover),
+    brideFirst: Boolean(raw.brideFirst),
     autoScroll: raw.autoScroll !== undefined ? Boolean(raw.autoScroll) : base.autoScroll,
     lOpen: clampStr(raw.lOpen, base.lOpen, 120) || base.lOpen,
     lDear: clampStr(raw.lDear, base.lDear, 60) || base.lDear,

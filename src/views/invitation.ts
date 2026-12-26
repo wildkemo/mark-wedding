@@ -41,14 +41,16 @@ function formatReadableDate(dateStr: string, rtl: boolean): string {
 export function renderInvitationPage(opts: RenderInvitationOptions): string {
   const { wedding, guest, wishes, origin, previewMode = false } = opts;
   const cfg = wedding.config;
+  const firstName = cfg.brideFirst ? wedding.bride : wedding.groom;
+  const secondName = cfg.brideFirst ? wedding.groom : wedding.bride;
 
   const title = guest
-    ? `${cfg.lDear} ${guest.name} — ${wedding.groom} & ${wedding.bride}`
-    : `${wedding.groom} & ${wedding.bride} — Wedding Invitation`;
+    ? `${cfg.lDear} ${guest.name} — ${firstName} & ${secondName}`
+    : `${firstName} & ${secondName} — Wedding Invitation`;
 
   const dateHuman = formatReadableDate(wedding.date, cfg.rtl);
   const firstVenue = cfg.events[0]?.venue ? ` · ${cfg.events[0].venue}` : '';
-  const description = `${cfg.intro} ${wedding.groom} & ${wedding.bride} ${cfg.invite}. ${dateHuman}${firstVenue}`.trim();
+  const description = `${cfg.intro} ${firstName} & ${secondName} ${cfg.invite}. ${dateHuman}${firstVenue}`.trim();
 
   const ogImagePath = cfg.photo || cfg.bgImage || '';
   const ogImageUrl = ogImagePath
@@ -413,7 +415,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       transition: opacity .32s ease, transform .35s var(--ease-out);
     }
     .env-top-ui.has-parents {
-      top: clamp(64px, 14dvh, 128px);
+      top: clamp(56px, 12.5dvh, 114px);
       gap: 6px;
     }
     .env-top-ui.has-avatar {
@@ -421,27 +423,28 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       gap: 6px;
     }
     .env-top-ui.has-avatar.has-parents {
-      top: clamp(22px, 6dvh, 52px);
-      gap: 5px;
+      top: clamp(20px, 5dvh, 46px);
+      gap: 4px;
     }
     .env-top-ui.has-avatar.has-parents .cover-avatar-wrap {
-      width: 70px;
-      height: 70px;
+      width: 62px;
+      height: 62px;
     }
     @media (max-height: 700px) {
       .env-top-ui {
         top: clamp(64px, 15.5dvh, 120px);
       }
       .env-top-ui.has-parents {
-        top: clamp(42px, 11.5dvh, 92px);
+        top: clamp(38px, 9.5dvh, 80px);
+        gap: 4px;
       }
       .env-top-ui.has-avatar.has-parents .cover-avatar-wrap {
-        width: 58px;
-        height: 58px;
+        width: 52px;
+        height: 52px;
       }
       .env-top-ui.has-avatar.has-parents {
-        top: clamp(16px, 4.5dvh, 36px);
-        gap: 4px;
+        top: clamp(14px, 3.5dvh, 30px);
+        gap: 3px;
       }
     }
     .env-top-ui .eyebrow {
@@ -593,20 +596,20 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     .hero-couple {
       display: grid;
       justify-items: center;
-      gap: 6px;
-      margin: .14em 0 .1em;
+      gap: 2px;
+      margin: .12em 0 .1em;
       width: 100%;
     }
     .hero-person {
       display: grid;
       justify-items: center;
-      gap: 3px;
+      gap: 1px;
       width: 100%;
     }
     .hero-name {
       font-family: var(--name-font);
       font-weight: 400;
-      line-height: 1.06;
+      line-height: 1.04;
       font-size: var(--name-size);
       margin: 0;
       text-wrap: balance;
@@ -614,90 +617,112 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     }
     .hero-amp {
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: calc(var(--name-size) * 0.44);
+      font-size: calc(var(--name-size) * 0.42);
       font-style: italic;
       color: var(--accent);
-      line-height: 1.1;
-      margin: 2px 0;
-    }
-    .parent-unit {
-      display: grid;
-      justify-items: center;
-      gap: 2px;
-      width: 100%;
-      max-width: 100%;
-      text-align: center;
-    }
-    .hero-person .parent-unit {
-      margin: 2px 0 6px;
-    }
-    .parent-role {
-      font-family: var(--body-font);
-      font-size: .62rem;
-      letter-spacing: .22em;
-      text-transform: uppercase;
-      font-weight: 600;
-      line-height: 1.2;
-      color: var(--accent);
+      line-height: 1;
+      margin: 2px 0 4px;
     }
     .parents-block {
       display: grid;
       justify-items: center;
-      gap: 8px;
-      margin: 2px 0 4px;
+      gap: 5px;
+      margin: 8px 0 6px;
       width: 100%;
       max-width: 100%;
       text-align: center;
     }
-    .parents-line {
+    .parent-row {
       margin: 0;
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: clamp(.94rem, 3.6vw, 1.14rem);
-      line-height: 1.3;
-      font-weight: 500;
-      letter-spacing: .02em;
+      line-height: 1.35;
       color: var(--ink);
       text-wrap: balance;
       max-width: 100%;
     }
-    .cover-parents {
-      gap: 6px;
-      margin: 4px 0 2px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, .22);
-      border-top-color: color-mix(in srgb, var(--env-ink, var(--ink)) 22%, transparent);
-      width: min(340px, 90%);
+    .parent-role {
+      font-family: var(--body-font);
+      font-size: .72rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent);
+      margin-inline-end: 6px;
     }
-    .cover-parents .parent-unit {
+    .parent-names {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.06rem, 4vw, 1.24rem);
+      font-weight: 600;
+      letter-spacing: .01em;
+      color: var(--ink);
+    }
+    .cover-names-block {
+      display: grid;
+      justify-items: center;
+      width: 100%;
+    }
+    .cover-couple {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      width: 100%;
+    }
+    .cover-person {
+      display: grid;
+      justify-items: center;
       gap: 1px;
+      width: 100%;
     }
-    .cover-parents .parent-role {
-      font-size: .56rem;
-      letter-spacing: .2em;
+    .cover-name-line {
+      font-family: var(--name-font);
+      font-size: clamp(2rem, 6.2vw, 3.2rem);
+      line-height: 1.04;
       color: var(--env-ink, var(--ink));
-      opacity: .74;
+      margin: 0;
     }
-    .cover-parents .parents-line {
-      font-size: clamp(.78rem, 3.1vw, .96rem);
+    .cover-amp {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.15rem;
+      line-height: 1;
+      color: var(--env-ink, var(--ink));
+      opacity: .85;
+      margin: 1px 0 3px;
+    }
+    .cover-parent-row {
+      margin: 0 0 1px;
       line-height: 1.25;
       color: var(--env-ink, var(--ink));
+    }
+    .cover-parent-row .parent-role {
+      font-size: .64rem;
+      letter-spacing: .15em;
+      font-weight: 700;
+      color: var(--env-ink, var(--ink));
       opacity: .92;
+      margin-inline-end: 5px;
+    }
+    .cover-parent-row .parent-names {
+      font-size: clamp(.86rem, 3.4vw, 1.02rem);
+      font-weight: 600;
+      color: var(--env-ink, var(--ink));
+      opacity: .96;
     }
     [dir="rtl"] .parent-role {
       letter-spacing: 0;
       text-transform: none;
-      font-size: .74rem;
+      font-size: .88rem;
     }
-    [dir="rtl"] .cover-parents .parent-role {
-      font-size: .68rem;
+    [dir="rtl"] .cover-parent-row .parent-role {
+      font-size: .78rem;
     }
-    [dir="rtl"] .parents-line {
+    [dir="rtl"] .parent-names {
       font-family: var(--body-font);
-      font-size: clamp(.84rem, 3.2vw, 1.02rem);
+      font-size: clamp(.94rem, 3.5vw, 1.08rem);
+      font-weight: 600;
       letter-spacing: 0;
     }
-    [dir="rtl"] .cover-parents .parents-line {
-      font-size: clamp(.72rem, 2.8vw, .88rem);
+    [dir="rtl"] .cover-parent-row .parent-names {
+      font-size: clamp(.8rem, 3.1vw, .94rem);
     }
 
     /* Buttons */
@@ -1492,7 +1517,6 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
           </div>
           <div class="guest-pill" id="coverGuest" hidden><span id="coverDear"></span> <strong id="coverGuestName"></strong></div>
           <p class="eyebrow" id="c-intro"></p>
-          <div class="parents-block cover-parents" id="coverParents" hidden></div>
         </div>
 
         <!-- 6. Sculpted 3D Wax Seal at the center of the screen -->
@@ -1506,7 +1530,20 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
 
         <!-- 7. Lower envelope couple names (desktop) & open prompt -->
         <div class="env-bottom-ui" id="envBottomUi">
-          <h1 class="cover-names-sub" id="coverNames"><span class="o-groom"></span> &amp; <span class="o-bride"></span></h1>
+          <div id="coverNamesBlock" class="cover-names-block">
+            <h1 class="cover-names-sub" id="coverNames"><span class="o-groom"></span> &amp; <span class="o-bride"></span></h1>
+            <div class="cover-couple" id="coverCouple" hidden>
+              <div class="cover-person">
+                <p class="parent-row cover-parent-row" id="coverFirstParent" hidden></p>
+                <span class="cover-name-line o-groom"></span>
+              </div>
+              <span class="cover-amp" aria-hidden="true">&amp;</span>
+              <div class="cover-person">
+                <p class="parent-row cover-parent-row" id="coverSecondParent" hidden></p>
+                <span class="cover-name-line o-bride"></span>
+              </div>
+            </div>
+          </div>
           <p class="invite-line" id="c-invite" style="margin:0;"></p>
           <button class="cover-tap-btn" id="openBtn" type="button"></button>
         </div>
@@ -1527,13 +1564,13 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       <p class="eyebrow" id="m-intro"></p>
       <div class="hero-couple" id="heroCouple">
         <div class="hero-person">
+          <p class="parent-row" id="heroFirstParent" hidden></p>
           <h2 class="hero-name o-groom"></h2>
-          <div class="parent-unit" id="heroGroomParents" hidden></div>
         </div>
         <span class="hero-amp" aria-hidden="true">&amp;</span>
         <div class="hero-person">
+          <p class="parent-row" id="heroSecondParent" hidden></p>
           <h2 class="hero-name o-bride"></h2>
-          <div class="parent-unit" id="heroBrideParents" hidden></div>
         </div>
       </div>
       <p class="invite-line" id="m-invite" style="margin:0"></p>
@@ -1821,24 +1858,14 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var isPortrait = vh > vw;
 
     // On mobile portrait, place Groom & Bride names (and optional parents) prominently in the top area above the seal
-    var coverNames = $('#coverNames');
-    var coverParents = $('#coverParents');
+    var coverNamesBlock = $('#coverNamesBlock');
     var topUi = $('#envTopUi');
     var botUi = $('#envBottomUi');
-    if (coverNames && topUi && botUi) {
+    if (coverNamesBlock && topUi && botUi) {
       if (isPortrait) {
-        if (coverNames.parentNode !== topUi) topUi.appendChild(coverNames);
-        if (coverParents && (coverParents.parentNode !== topUi || coverParents.previousSibling !== coverNames)) {
-          topUi.appendChild(coverParents);
-        }
+        if (coverNamesBlock.parentNode !== topUi) topUi.appendChild(coverNamesBlock);
       } else {
-        if (coverNames.parentNode !== botUi) botUi.insertBefore(coverNames, botUi.firstChild);
-        if (coverParents) {
-          var nextRef = coverNames.nextSibling;
-          if (coverParents.parentNode !== botUi || coverParents.previousSibling !== coverNames) {
-            botUi.insertBefore(coverParents, nextRef);
-          }
-        }
+        if (coverNamesBlock.parentNode !== botUi) botUi.insertBefore(coverNamesBlock, botUi.firstChild);
       }
     }
 
@@ -2098,8 +2125,9 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var locStr = firstEv ? ((firstEv.venue || '') + ', ' + (firstEv.address || '')).trim() : '';
     var calLink = $('#mainCalLink');
     calLink.textContent = cfg.lCal || 'Add to Calendar';
+    var calTitle = (cfg.brideFirst ? (W.bride + ' & ' + W.groom) : (W.groom + ' & ' + W.bride)) + ' Wedding';
     calLink.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' +
-      encodeURIComponent(W.groom + ' & ' + W.bride + ' Wedding') +
+      encodeURIComponent(calTitle) +
       '&dates=' + calFmt(d) + '/' + calFmt(end) +
       '&location=' + encodeURIComponent(locStr) +
       '&details=' + encodeURIComponent(cfg.message || '');
@@ -2510,60 +2538,58 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
       if (f && m) return f + ' ' + joiner + ' ' + m;
       return f || m || '';
     }
-    function buildParentUnit(roleText, namesText) {
-      var unit = document.createElement('div');
-      unit.className = 'parent-unit';
-      var role = document.createElement('span');
-      role.className = 'parent-role';
-      role.textContent = roleText;
-      var line = document.createElement('p');
-      line.className = 'parents-line';
-      line.textContent = namesText;
-      unit.appendChild(role);
-      unit.appendChild(line);
-      return unit;
-    }
-    function fillParentUnit(el, roleText, namesText) {
+    function fillParentRow(el, roleText, namesText) {
       if (!el) return false;
       el.textContent = '';
       if (!namesText) { el.hidden = true; return false; }
       var role = document.createElement('span');
       role.className = 'parent-role';
       role.textContent = roleText;
-      var line = document.createElement('p');
-      line.className = 'parents-line';
+      var line = document.createElement('span');
+      line.className = 'parent-names';
       line.textContent = namesText;
       el.appendChild(role);
+      el.appendChild(document.createTextNode(' '));
       el.appendChild(line);
       el.hidden = false;
       return true;
     }
 
+    var firstName = cfg.brideFirst ? W.bride : W.groom;
+    var secondName = cfg.brideFirst ? W.groom : W.bride;
     var joiner = rtl ? 'و' : '&';
     var sonLabel = rtl ? 'نجل' : 'Son of';
     var daughterLabel = rtl ? 'كريمة' : 'Daughter of';
     var gLine = formatParentSide(cfg.groomFather, cfg.groomMother, joiner);
     var bLine = formatParentSide(cfg.brideFather, cfg.brideMother, joiner);
+    var parentEntries = cfg.brideFirst
+      ? [
+          { role: daughterLabel, names: bLine },
+          { role: sonLabel, names: gLine }
+        ]
+      : [
+          { role: sonLabel, names: gLine },
+          { role: daughterLabel, names: bLine }
+        ];
+    var activeParents = parentEntries.filter(function (entry) { return !!entry.names; });
 
-    fillParentUnit($('#heroGroomParents'), sonLabel, gLine);
-    fillParentUnit($('#heroBrideParents'), daughterLabel, bLine);
+    fillParentRow($('#heroFirstParent'), parentEntries[0].role, parentEntries[0].names);
+    fillParentRow($('#heroSecondParent'), parentEntries[1].role, parentEntries[1].names);
 
-    var coverParentsEl = $('#coverParents');
-    var hasCoverParents = false;
-    if (cfg.parentsOnCover && (gLine || bLine) && coverParentsEl) {
-      coverParentsEl.textContent = '';
-      if (gLine) coverParentsEl.appendChild(buildParentUnit(sonLabel, gLine));
-      if (bLine) coverParentsEl.appendChild(buildParentUnit(daughterLabel, bLine));
-      coverParentsEl.hidden = false;
-      hasCoverParents = true;
-    } else if (coverParentsEl) {
-      coverParentsEl.textContent = '';
-      coverParentsEl.hidden = true;
+    var hasCoverParents = !!cfg.parentsOnCover && activeParents.length > 0;
+    $('#coverNames').hidden = hasCoverParents;
+    $('#coverCouple').hidden = !hasCoverParents;
+    if (hasCoverParents) {
+      fillParentRow($('#coverFirstParent'), parentEntries[0].role, parentEntries[0].names);
+      fillParentRow($('#coverSecondParent'), parentEntries[1].role, parentEntries[1].names);
+    } else {
+      fillParentRow($('#coverFirstParent'), '', '');
+      fillParentRow($('#coverSecondParent'), '', '');
     }
 
-    $('#monogram').textContent = initials(W.groom, W.bride);
-    setText('.o-groom', W.groom);
-    setText('.o-bride', W.bride);
+    $('#monogram').textContent = initials(firstName, secondName);
+    setText('.o-groom', firstName);
+    setText('.o-bride', secondName);
     setText('#c-intro', cfg.intro); setText('#m-intro', cfg.intro); setText('#letterIntro', cfg.intro);
     setText('#c-invite', cfg.invite); setText('#m-invite', cfg.invite);
     setText('#message', cfg.message);
@@ -2629,7 +2655,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
     var events = Array.isArray(cfg.events) ? cfg.events : [];
     var evSig = JSON.stringify({
       events: events,
-      date: W.date, time: W.time, groom: W.groom, bride: W.bride,
+      date: W.date, time: W.time, groom: W.groom, bride: W.bride, brideFirst: !!cfg.brideFirst,
       lEvents: cfg.lEvents, lMap: cfg.lMap, lCal: cfg.lCal, rtl: cfg.rtl
     });
     if (evBox.dataset.sig !== evSig) {
@@ -2696,7 +2722,7 @@ export function renderInvitationPage(opts: RenderInvitationOptions): string {
           calA.textContent = cfg.lCal || 'Add to Calendar';
           var end = new Date(ed.getTime() + 4 * 3600 * 1000);
           calA.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' +
-            encodeURIComponent(W.groom + ' & ' + W.bride + ' — ' + (ev.title || 'Wedding')) +
+            encodeURIComponent(firstName + ' & ' + secondName + ' — ' + (ev.title || 'Wedding')) +
             '&dates=' + calFmt(ed) + '/' + calFmt(end) +
             '&location=' + encodeURIComponent(((ev.venue || '') + ', ' + (ev.address || '')).trim()) +
             '&details=' + encodeURIComponent(cfg.message || '');

@@ -1402,7 +1402,8 @@ export function renderAdminDashboardPage(): string {
     box.style.borderColor = cfg.accent || '#9d7b48';
     var nm = $('#fpNames');
     nm.style.fontFamily = "'" + cfg.nameFont + "', Georgia, serif";
-    nm.textContent = (current.groom || 'Omar') + ' & ' + (current.bride || 'Laila');
+    var g = current.groom || 'Omar', b = current.bride || 'Laila';
+    nm.textContent = cfg.brideFirst ? (b + ' & ' + g) : (g + ' & ' + b);
     var sb = $('#fpSub');
     sb.style.fontFamily = "'" + cfg.bodyFont + "', sans-serif";
     sb.textContent = cfg.intro || 'Together with their families';
@@ -1657,7 +1658,9 @@ export function renderAdminDashboardPage(): string {
 
   function updateWsHeader() {
     if (!current) return;
-    $('#topTitle').textContent = current.groom + ' & ' + current.bride;
+    $('#topTitle').textContent = current.config.brideFirst
+      ? (current.bride + ' & ' + current.groom)
+      : (current.groom + ' & ' + current.bride);
     $('#openLiveBtn').href = '/w/' + encodeURIComponent(savedSlug || current.slug);
     $('#cntGuests').textContent = String(currentGuests.length);
     $('#cntRsvps').textContent = String(currentRsvps.length);
@@ -1693,6 +1696,12 @@ export function renderAdminDashboardPage(): string {
     updateFontPreviewBox();
     var zv = $('#zoomVal');
     if (zv) zv.textContent = Number(current.config.photoZoom || 1).toFixed(2).replace(/0$/, '') + 'x';
+    var swapBtn = $('#swapNamesBtn');
+    if (swapBtn) {
+      swapBtn.textContent = current.config.brideFirst
+        ? 'Order: Bride & Groom ⇄'
+        : 'Order: Groom & Bride ⇄';
+    }
   }
 
   ['groom', 'bride', 'slug', 'date', 'time'].forEach(function (k) {
@@ -1703,7 +1712,7 @@ export function renderAdminDashboardPage(): string {
   });
   $('#swapNamesBtn').addEventListener('click', function () {
     if (!current) return;
-    var tmp = current.groom; current.groom = current.bride; current.bride = tmp;
+    current.config.brideFirst = !current.config.brideFirst;
     syncEditorForm(); updateWsHeader(); markChanged();
   });
   document.querySelectorAll('[data-cfg]').forEach(function (el) {
